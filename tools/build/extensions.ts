@@ -25,7 +25,7 @@ for (const browser of ["chrome", "firefox", "safari"] as const) {
   await Bun.write(join(outdir, "LICENSE.txt"), Bun.file(join(root, "LICENSES/EUPL-1.2.txt")));
   await Bun.write(
     join(outdir, "PROJECT-NOTICE.txt"),
-    "Signalement\nCopyright 2026 Libre AI contributors\nLicensed under EUPL-1.2; see LICENSE.txt.\nSource: https://github.com/libre-ai/signalement\nGenerated Ajv validator: MIT; see THIRD-PARTY-NOTICES.txt.\n",
+    "Signalement\nCopyright 2026 Libre AI contributors\nLicensed under EUPL-1.2; see LICENSE.txt.\nSource: https://github.com/libre-ai/issue-reporting\nGenerated Ajv validator: MIT; see THIRD-PARTY-NOTICES.txt.\n",
   );
   await Bun.write(
     join(outdir, "manifest.json"),
