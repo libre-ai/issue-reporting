@@ -26,6 +26,8 @@ if (!storageBuild.success || !storageBuild.outputs[0])
   throw new Error("Storage fixture build failed");
 const storageScript = await storageBuild.outputs[0].text();
 const output = join(root, "test-results/browser-check/chrome", crypto.randomUUID());
+/** What the exported manifest must still declare for the resumed, cropped and masked capture. */
+const EXPECTED_LINEAGE = ["crop", "redaction"] as const;
 await mkdir(output, { recursive: true });
 const profile = await mkdtemp(join(tmpdir(), "signalement-chrome-qualification-"));
 const fixture = Bun.serve({
@@ -323,13 +325,15 @@ try {
   await status("Pixels modifiés");
   await click("mask");
   await status("Pixels modifiés");
-  await waitFor(
-    async () =>
-      (await evaluate(
-        session,
-        `(async()=>{const image=document.getElementById('screenshot');const bitmap=await createImageBitmap(await (await fetch(image.src)).blob());const canvas=new OffscreenCanvas(bitmap.width,bitmap.height);const context=canvas.getContext('2d');context.drawImage(bitmap,0,0);const pixels=context.getImageData(0,0,bitmap.width,bitmap.height).data;return bitmap.width===400&&bitmap.height===300&&pixels.every((value,index)=>value===(index%4===3?255:0));})()`,
-      )) === true,
-  );
+  // The whole 400x300 derivative is opaque black: the crop held and the mask
+  // covers it. Asked again after every resume, so a resume that brought back
+  // unmasked pixels cannot pass.
+  const redactedPixels = async () =>
+    (await evaluate(
+      session,
+      `(async()=>{const image=document.getElementById('screenshot');const bitmap=await createImageBitmap(await (await fetch(image.src)).blob());const canvas=new OffscreenCanvas(bitmap.width,bitmap.height);const context=canvas.getContext('2d');context.drawImage(bitmap,0,0);const pixels=context.getImageData(0,0,bitmap.width,bitmap.height).data;return bitmap.width===400&&bitmap.height===300&&pixels.every((value,index)=>value===(index%4===3?255:0));})()`,
+    )) === true;
+  await waitFor(redactedPixels);
   steps.push("decoded-redaction-every-pixel-opaque-black");
   await fill("passphrase", "synthetic qualification phrase");
   await click("unlock");
@@ -439,6 +443,7 @@ try {
   await status("Brouillon repris");
   if ((await evaluate(session, "document.getElementById('observed').value")) !== "Counter shows 2")
     throw new Error("Draft mismatch");
+  if (!(await redactedPixels())) throw new Error("Resume after reload lost the redaction");
   steps.push("encrypted-draft-save-lock-page-reload-unlock-resume");
   const previous = current;
   const exited = new Promise<void>((resolveExit, rejectExit) => {
@@ -485,10 +490,12 @@ try {
     JSON.stringify(await envelopeSnapshot()) !== JSON.stringify(durableBeforeRestart)
   )
     throw new Error("Browser restart lost or changed saved draft");
+  if (!(await redactedPixels())) throw new Error("Browser restart lost the redaction");
   evidence.restart = {
     newProcess: current.child.pid !== previous.child.pid,
     lockedBeforePhrase: true,
     durableBytesAndRevisionPreserved: true,
+    redactedPixelsPreserved: true,
   };
   if (current.child.pid === previous.child.pid) throw new Error("Browser process did not change");
   steps.push("browser-process-restart-locked-key-and-durable-draft-resume");
@@ -530,6 +537,18 @@ try {
       .digest("hex") !== reviewedHash
   )
     throw new Error("Export media differs from exact reviewed bytes");
+  // Lineage: the draft resumed after a page reload and a browser restart must
+  // still say, in the exported manifest, that its pixels were cropped and
+  // redacted. A resume that kept the bytes and dropped their history would
+  // export a masked image declared as untouched.
+  const exportedManifest = exportedFiles.find((file) => file.path === "manifest.json");
+  const declared = JSON.parse(new TextDecoder().decode(exportedManifest?.bytes ?? new Uint8Array()))
+    .payload.files as { media: null | { derivation: { operations: string[] } } }[];
+  const lineage = declared.flatMap((file) => file.media?.derivation.operations ?? []);
+  for (const operation of EXPECTED_LINEAGE)
+    if (!lineage.includes(operation))
+      throw new Error(`Export manifest lost the ${operation} lineage after resume`);
+  evidence.lineageAfterResume = lineage;
   evidence.reviewedMediaSha256 = reviewedHash;
   steps.push("downloaded-zip-independent-verifier");
   // The receipt keeps recording the native quota shortfall as `partial`; the
