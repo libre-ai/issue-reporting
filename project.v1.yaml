@@ -1,6 +1,6 @@
 schema_version: libre-ai.project.v1
 project: signalement
-repository: libre-ai/signalement
+repository: libre-ai/issue-reporting
 kind: product
 layer: couche-1
 statement:

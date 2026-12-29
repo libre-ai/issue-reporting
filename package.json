@@ -11,7 +11,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/libre-ai/signalement.git"
+    "url": "https://github.com/libre-ai/issue-reporting.git"
   },
   "overrides": {
     "fast-uri": "4.2.3"
