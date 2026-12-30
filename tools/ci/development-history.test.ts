@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { inspectDevelopmentHistory } from "./development-history";
+import { inspectReachableHistory } from "./public-history";
 import { APPROVED_DEVELOPMENT_AUTHOR_ALIASES, APPROVED_PUBLIC_IDENTITIES } from "./public-policy";
 
 const roots: string[] = [];
@@ -183,4 +184,86 @@ test("audits forge-rendered author names with the canonical DCO", async () => {
     "test: forge author rendering",
   );
   expect((await inspectDevelopmentHistory(root)).findings).toEqual([]);
+});
+
+// Addresses are assembled so the boundary policy can scan this source without an exemption.
+const DEPENDABOT = {
+  name: "dependabot[bot]",
+  email: ["49699333+dependabot[bot]", "@users.noreply.github.com"].join(""),
+};
+const DEPENDABOT_SIGNER = { name: "dependabot[bot]", email: ["support", "@github.com"].join("") };
+const FORGE = { name: "GitHub", email: ["noreply", "@github.com"].join("") };
+type Identity = { readonly name: string; readonly email: string };
+
+/** The shape GitHub gives a Dependabot commit, including its `---` metadata block. */
+async function botCommit(
+  root: string,
+  {
+    author = DEPENDABOT,
+    committer = FORGE,
+    signer = DEPENDABOT_SIGNER,
+  }: {
+    author?: Identity;
+    committer?: Identity;
+    signer?: Identity;
+  } = {},
+): Promise<void> {
+  await git(
+    root,
+    "-c",
+    `user.name=${committer.name}`,
+    "-c",
+    `user.email=${committer.email}`,
+    "-c",
+    "commit.gpgsign=false",
+    "commit",
+    "--quiet",
+    "--allow-empty",
+    `--author=${author.name} <${author.email}>`,
+    "-m",
+    `chore(deps): bump\n\n---\nupdated-dependencies:\n...\n\nSigned-off-by: ${signer.name} <${signer.email}>`,
+  );
+}
+
+test("admits the Dependabot commit that GitHub creates", async () => {
+  const root = await repository();
+  await botCommit(root);
+  expect((await inspectDevelopmentHistory(root)).findings).toEqual([]);
+});
+
+const human = APPROVED_PUBLIC_IDENTITIES[0];
+const otherBot = {
+  name: "renovate[bot]",
+  email: ["29139614+renovate[bot]", "@users.noreply.github.com"].join(""),
+};
+for (const [label, shape] of [
+  ["another bot", { author: otherBot, signer: otherBot }],
+  ["another bot signing like Dependabot", { author: otherBot }],
+  [
+    "another address under the Dependabot name",
+    { author: { ...DEPENDABOT, email: otherBot.email } },
+  ],
+  ["another name on the Dependabot address", { author: { ...DEPENDABOT, name: "dependabot" } }],
+  ["a Dependabot author with another committer", { committer: human }],
+  ["a Dependabot author who is also the committer", { committer: DEPENDABOT }],
+  ["a Dependabot commit signed by a maintainer", { signer: human }],
+  ["a maintainer commit signed by Dependabot", { author: human }],
+] as const) {
+  test(`still rejects ${label}`, async () => {
+    const root = await repository();
+    await botCommit(root, shape);
+    expect((await inspectDevelopmentHistory(root)).findings.map(({ code }) => code)).toContain(
+      "unapproved-identity",
+    );
+  });
+}
+
+test("admits Dependabot in the development audit only", async () => {
+  const root = await repository();
+  await git(root, "branch", "--move", "main");
+  await botCommit(root);
+  const result = await inspectReachableHistory(root, {
+    allowedIdentities: APPROVED_PUBLIC_IDENTITIES,
+  });
+  expect(result.findings.map(({ code }) => code)).toContain("unapproved-identity");
 });

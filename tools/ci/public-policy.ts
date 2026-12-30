@@ -12,6 +12,20 @@ export const APPROVED_FORGE_COMMITTER_IDENTITIES = [
   { name: "GitHub", email: ["noreply", "@github.com"].join("") },
 ] as const;
 
+// The one automated author of the development gate. GitHub authors Dependabot's commits under
+// this address, commits them itself, and Dependabot signs them off under its support address.
+// The three are accepted together or not at all.
+export const APPROVED_DEVELOPMENT_BOTS = [
+  {
+    author: {
+      name: "dependabot[bot]",
+      email: ["49699333+dependabot[bot]", "@users.noreply.github.com"].join(""),
+    },
+    committer: APPROVED_FORGE_COMMITTER_IDENTITIES[0],
+    signer: { name: "dependabot[bot]", email: ["support", "@github.com"].join("") },
+  },
+] as const;
+
 // Observed on the GitHub merge of PR #1; the address and canonical DCO stay identical.
 export const APPROVED_DEVELOPMENT_AUTHOR_ALIASES = [
   {

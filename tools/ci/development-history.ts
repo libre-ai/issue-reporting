@@ -7,6 +7,7 @@ import { inspectReachableHistory, type PublicHistoryResult } from "./public-hist
 import {
   ALIAS_SIGNED_DEVELOPMENT_COMMITS,
   APPROVED_DEVELOPMENT_AUTHOR_ALIASES,
+  APPROVED_DEVELOPMENT_BOTS,
   APPROVED_FORGE_COMMITTER_IDENTITIES,
   APPROVED_PUBLIC_IDENTITIES,
 } from "./public-policy";
@@ -107,6 +108,7 @@ export async function inspectDevelopmentHistory(
       allowedAuthorAliases: APPROVED_DEVELOPMENT_AUTHOR_ALIASES,
       aliasSignedCommits: ALIAS_SIGNED_DEVELOPMENT_COMMITS,
       allowedCommitterIdentities: APPROVED_FORGE_COMMITTER_IDENTITIES,
+      allowedBots: APPROVED_DEVELOPMENT_BOTS,
       gitEnvironment: env,
     });
     if ((await text(source, ["rev-parse", "--verify", "HEAD"])) !== head) reject();
