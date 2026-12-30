@@ -11,8 +11,7 @@ destination en échec ne doit ni bloquer ni dupliquer les autres.
 
 Ce parcours ne reçoit jamais les vulnérabilités suspectées, secrets exposés ou détails
 d'exploitation. Ils suivent exclusivement le canal
-[privé de sécurité de la flotte](https://github.com/libre-ai/project-governance/security/advisories/new),
-défini par le `SECURITY.md` canonique de Governance.
+[signalement privé de ce dépôt](https://github.com/libre-ai/issue-reporting/security/advisories/new).
 
 Projet de la constellation [Libre AI](https://libre-ai.fr) — couche 1.
 
@@ -96,6 +95,9 @@ les fichiers du changement à vérifier, puis exécuter :
 bun install --frozen-lockfile
 bun run check
 ```
+
+La version de Bun utilisée par l'intégration continue est écrite dans
+[`toolchains/bun/Dockerfile`](toolchains/bun/Dockerfile).
 
 `check:tree` inspecte l'arbre indexé et exécute les contrôles de qualité.
 `check:development-history`, inclus dans `check`, inspecte le commit `HEAD` et toute
