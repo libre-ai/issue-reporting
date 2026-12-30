@@ -169,7 +169,8 @@ The sealed repository is eligible for first publication only when:
 4. A public-history gate refuses unexpected refs and inspects every reachable Git
    object, commit identity/message and annotated-tag identity/message without path
    exclusions.
-5. `project.v1.yaml` validates against the pinned governance schema.
+5. `project.v1.yaml` states the current product state; no repository check validates it against a
+   card schema.
 6. Licensing is machine-readable: EUPL-1.2 for first-party network runtime,
    Apache-2.0 for connector adoption boundaries, and CC-BY-4.0 for editorial docs.
 7. The complete local gate is green without requiring provider credentials.

@@ -3,8 +3,7 @@
 Audit date: 2026-09-10
 
 Scope: the exact `bun.lock` dependency graph installed for the repository foundation.
-The product has no runtime dependency at this stage; every package is development or
-fleet-governance tooling.
+The product has no runtime dependency at this stage; every package is development tooling.
 
 ## Result
 
@@ -20,7 +19,6 @@ fleet-governance tooling.
 
 | Package family | Locked version | Declared license |
 | --- | --- | --- |
-| `@libre-ai/governance` | Git commit pinned in `package.json` | EUPL-1.2 |
 | `@biomejs/biome`, platform CLI | 2.5.3 | MIT OR Apache-2.0 |
 | `typescript`, platform binaries | 7.0.2 | Apache-2.0 |
 | `@types/bun`, `bun-types` | 1.3.14 | MIT |
@@ -54,7 +52,8 @@ proprietary license blocks adoption until reviewed explicitly.
 ## Product implementation recheck — 2026-10-07
 
 Ajv 8.20.0 and ajv-formats 3.0.1 are now explicit development dependencies at the
-versions already present in the locked governance graph. The standalone generated
+versions that were already in the locked graph. The `@libre-ai/governance` Git
+package audited above is no longer a dependency of this repository. The standalone generated
 validator is distributed under MIT with its upstream attribution; extension bundles
 include that notice, the EUPL-1.2 license and the application attribution.
 
