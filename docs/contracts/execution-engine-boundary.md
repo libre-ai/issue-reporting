@@ -1,7 +1,7 @@
 # Execution engine boundary
 
 This document specifies the internal engine boundary. Public Scenario and Execution
-wire contracts will be authored and locked in `libre-ai/contracts`.
+wire contracts will be authored in `vendor/contracts/`.
 
 An engine adapter compiles one immutable Scenario version into an independently runnable
 artifact, validates exact browser/OS/viewport capabilities, executes inside an isolated

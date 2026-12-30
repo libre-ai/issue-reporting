@@ -1,7 +1,7 @@
 # Connector boundary
 
 This document specifies the internal adoption boundary. Public wire contracts will be
-authored and locked in `libre-ai/contracts`; this file is not a substitute authority.
+authored in `vendor/contracts/`; this file is not a substitute.
 
 An exact `ConnectorProfile` identifies provider family, edition, API version, auth mode,
 capability set, limits, and qualification evidence. “Jira”, “GitLab”, or “enterprise”

@@ -25,4 +25,4 @@ entries:
     status: rejected
     statement: "AI output cannot authorize disclosure, assertions, conflicts, verdicts, or effects."
     source: docs/specs/2026-09-10-signalement-foundation.md#non-goals
-    reopens_on: "a new governance invariant and adversarial authorization proof"
+    reopens_on: "an owner decision and adversarial authorization proof"

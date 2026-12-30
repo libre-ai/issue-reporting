@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "@libre-ai/signalement",
+      "name": "@libre-ai/issue-reporting",
       "devDependencies": {
         "@biomejs/biome": "2.5.3",
         "@types/bun": "1.3.14",
