@@ -40,7 +40,7 @@ non_goals:
 dependencies:
   - on: libre-ai/project-governance
     why: "workflows réutilisables de licences et d'hygiène de contexte"
-    pinned: "9e4057134888ab08408b68e9f4efa887c6589ce9"
+    pinned: "06db837ef128d3f503b5c32ff1bffe105f2032f6"
   - on: libre-ai/schemas-and-contracts
     why: "autorité verrouillée du contrat signalement-local-export-v1; les autres contrats restent futurs"
     pinned: "5b3f940c550800a9ce13f73f4bfcfdb8eba08925"
