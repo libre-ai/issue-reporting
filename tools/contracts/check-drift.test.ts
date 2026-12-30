@@ -8,7 +8,10 @@ import { contractDriftFailures, runContractCheck } from "./check-drift.ts";
 
 const vendor = new URL("../../vendor/contracts/", import.meta.url);
 
-async function withCopy(change: (root: string) => Promise<void>): Promise<readonly string[]> {
+async function withCopy(
+  change: (root: string) => Promise<void>,
+  inspect: (root: URL) => Promise<void> = async () => {},
+): Promise<readonly string[]> {
   const root = await mkdtemp(join(tmpdir(), "signalement-contracts-test-"));
   try {
     await cp(vendor, root, { recursive: true });
