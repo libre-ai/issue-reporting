@@ -1,59 +1,11 @@
-schema_version: libre-ai.project.v1
-project: signalement
-repository: libre-ai/issue-reporting
-kind: product
-layer: couche-1
-statement:
-  for: "les collaborateurs qui observent un incident ou proposent une amélioration dans une application web"
-  who_faces: >-
-    des signalements incomplets, des preuves sensibles difficiles à relire, des
-    reproductions incertaines et plusieurs systèmes de travail qui divergent
-  enables: >-
-    constituer un dossier relu, portable et vérifiable, le projeter sans doublon vers
-    les systèmes choisis, puis reproduire le comportement et vérifier le correctif
-  producing:
-    - "un dossier versionné séparant déclaration, faits observés, hypothèses et preuves approuvées"
-    - "un scénario exécutable avec assertions explicites et résultats traçables"
-    - "des projections idempotentes et synchronisables vers plusieurs systèmes externes ou internes"
-  without_depending_on:
-    - "aucun fournisseur d'IA obligatoire ni fournisseur de ticketing canonique"
-    - "aucun format propriétaire pour exporter dossiers, scénarios, assertions et résultats"
-summary: >-
-  Signalement web relu, reproduction exécutable et vérification déterministe,
-  avec projections portables vers plusieurs systèmes de travail.
-current_situation: >-
-  La fondation est publique. Une implémentation locale de capture relue, brouillons
-  chiffrés et export portable est en validation, contre le contrat v1 verrouillé.
-  La qualification complète des trois navigateurs reste ouverte. Aucun connecteur
-  fournisseur, API serveur ni worker de reproduction n'est livré.
+# Scope and acceptance criteria of the product. `qualification/*.yaml` cite these sections and
+# `bun run check:qualification` requires the file.
 scope:
   - "Capture volontaire, bornée et relue depuis Chrome, Firefox et Safari, chacun qualifié séparément."
   - "Dossier canonique exportable avec preuves, contexte filtré et historique de redaction."
   - "Scénarios versionnés, assertions approuvées, exécution isolée et verdicts déterministes."
   - "Projections multi-destinations idempotentes, règles de conflit explicites et adaptateurs d'entreprise."
   - "API, CLI, déploiement auto-hébergeable et fonctions IA facultatives et remplaçables."
-non_goals:
-  - "Devenir un nouveau Jira, Linear, Plane ou autre autorité de gestion de projet."
-  - "Capturer audio, corps réseau, cookies ou sessions par défaut, ou les rejouer."
-  - "Laisser une IA modifier silencieusement une assertion, une référence ou un verdict."
-  - "Qualifier universellement une famille fournisseur dont les éditions ont des contrats différents."
-dependencies:
-  - on: libre-ai/project-governance
-    why: "workflows réutilisables de licences et d'hygiène de contexte"
-    pinned: "06db837ef128d3f503b5c32ff1bffe105f2032f6"
-  - on: libre-ai/schemas-and-contracts
-    why: "autorité verrouillée du contrat signalement-local-export-v1; les autres contrats restent futurs"
-    pinned: "5b3f940c550800a9ce13f73f4bfcfdb8eba08925"
-maturity: specified
-confidence: medium
-exposure: spec-published
-freshness:
-  last_verified_on: "2026-10-07"
-scope_stability: stable
-hypothesis: >-
-  Un dossier canonique relu, doté d'un scénario et de projections idempotentes, réduit
-  les pertes d'information et permet de vérifier un correctif sans imposer un nouveau
-  système de ticketing aux équipes.
 evidence_required:
   - "parcours complet sur application de test : capture relue, ticket réel, reproduction en échec puis correctif validé"
   - "même scénario exporté et exécuté indépendamment du service"
@@ -61,10 +13,6 @@ evidence_required:
   - "zéro secret témoin dans exports, transmissions, journaux et historique public"
   - "isolation entre organizations et panne travailleur classée execution-bloquée"
 promotion_criteria:
-  - to: spec-published
-    when: >-
-      le dépôt public est clonable anonymement et reproduit exactement l'état privé
-      attesté dans Governance, sans ref ou objet supplémentaire
   - to: usable-verifiable
     when: >-
       le parcours de référence traverse une extension réellement installée, deux
@@ -76,7 +24,7 @@ promotion_criteria:
 kill_predicates:
   - id: public-data-leak
     predicate: "un secret, identifiant personnel, artefact capturé ou configuration d'instance atteint l'historique public"
-    source: tools/ci/check-public-history.ts
+    source: tools/ci/check-development-history.ts
   - id: cross-organization-disclosure
     predicate: "une organization peut consulter ou projeter une ressource appartenant à une autre"
     source: qualification/threat-model.yaml
@@ -89,101 +37,42 @@ kill_predicates:
   - id: capability-overclaim
     predicate: "une capacité fournisseur, navigateur ou moteur est publiée sans suite de qualification exacte"
     source: qualification/decision-lock.yaml
-benchmark:
-  product: "Jam.dev et Marker.io pour la capture; Linear et Plane pour l'expérience d'intégration, sans devenir un ticketing"
-products:
-  - id: P15
-    code: apps/extension-shared
 phases:
-  - id: sealed-repo
-    title: "Repository publiable et historique prouvé étanche"
-    exit_criteria:
-      - id: boundary-red-green
-        text: "Le gate de frontière rejette un canari synthétique externe au repo puis accepte l'index assaini."
-        weight: 5
-        status: accepted
-        evidence:
-          date: "2026-09-10"
-          reference: "docs/evidence/2026-09-10-bootstrap-tree.md"
-      - id: all-history-clean
-        text: "Toutes les refs autorisées, objets accessibles et métadonnées Git destinés au premier push sont inspectés sans exclusion de chemin."
-        weight: 5
-        status: accepted
-        evidence:
-          date: "2026-09-15"
-          reference: "https://github.com/libre-ai/project-governance/blob/9e4057134888ab08408b68e9f4efa887c6589ce9/docs/reviews/signalement-bootstrap/8b02f8e61e1675948caaea5be3c57a898cbd624b/ATTESTATION.md"
-      - id: card-and-licenses
-        text: "La fiche valide et les fichiers présents sont attribués EUPL-1.2 ou CC-BY-4.0 par chemin; Apache-2.0 est réservé au futur SDK, dont le texte de licence sera ajouté avec ses premiers fichiers."
-        weight: 3
-        status: accepted
-        evidence:
-          date: "2026-09-15"
-          reference: "https://github.com/libre-ai/project-governance/blob/9e4057134888ab08408b68e9f4efa887c6589ce9/docs/reviews/signalement-bootstrap/8b02f8e61e1675948caaea5be3c57a898cbd624b/ATTESTATION.md"
-      - id: independent-bootstrap-review
-        text: "Les revues architecture, sécurité, qualité et souveraineté acceptent le même commit immuable."
-        weight: 4
-        status: pending
   - id: capture-qualification
     title: "Capture volontaire et qualification relue"
-    product: P15
     delivers: "A person can capture a report from the Chrome, Firefox or Safari extension, with its limits shown, remove or mask each captured item before any explicit transmission to a target, and resume a local draft after an interruption."
     exit_criteria:
       - id: browser-matrix-real
         text: "Chrome, Firefox et Safari passent chacun leur matrice réelle avec limites affichées."
-        weight: 5
-        status: pending
       - id: exact-disclosure-preview
         text: "L'utilisateur retire ou masque chaque donnée avant une transmission cible explicite."
-        weight: 5
-        status: pending
       - id: resumable-local-draft
         text: "Un brouillon local reprend après interruption sans perdre sa lignée de redaction."
-        weight: 3
-        status: pending
   - id: multi-system-projection
     title: "Projections idempotentes et synchronisation gouvernée"
-    product: P15
     delivers: "A person can relay a reviewed report to GitHub Issues and to a second qualified ticket system, creating and appending to the ticket with attachments, resuming without a duplicate ticket and handling conflicts, a failing destination never hiding or duplicating the others, and an in-house system plugged in by contract."
     exit_criteria:
       - id: two-real-profiles
         text: "GitHub Issues et un second profil exact passent création, ajout, pièce jointe, reprise et conflit."
-        weight: 5
-        status: pending
       - id: fanout-independent-state
         text: "Une destination en échec ne masque ni ne duplique les autres projections du même Dossier."
-        weight: 5
-        status: pending
       - id: internal-standard-adapter
         text: "Un standard maison se branche par contrat sans fork du domaine canonique."
-        weight: 4
-        status: pending
   - id: reproduce-verify
     title: "Reproduction exécutable et verdict déterministe"
     exit_criteria:
       - id: fail-then-pass
         text: "Le même scénario échoue sur la version défectueuse et réussit sur la version corrigée."
-        weight: 5
-        status: pending
       - id: standalone-export
         text: "L'export s'exécute indépendamment du service avec assertions et preuves vérifiables."
-        weight: 5
-        status: pending
       - id: blocked-worker-verdict
         text: "Une panne du worker produit execution-bloquée et jamais un verdict de correction."
-        weight: 4
-        status: pending
   - id: durable-operations
     title: "Exploitation souveraine, restaurable et mesurée"
     exit_criteria:
       - id: restore-effects-disabled
         text: "Sauvegarde et restauration sont prouvées; les effets externes restent désactivés après restauration."
-        weight: 4
-        status: pending
       - id: bounded-costs
         text: "CPU, mémoire, réseau, stockage et coût machine sont mesurés par dossier et exécution."
-        weight: 3
-        status: pending
       - id: retention-deletion
         text: "Rétention, suppression des brouillons, artefacts et données de test sont prouvées."
-        weight: 4
-        status: pending

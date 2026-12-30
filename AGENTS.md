@@ -1,11 +1,12 @@
-# Signalement Canonical Agent Rules
+# Signalement agent rules
 
 ## Purpose
 
-Libre AI Signalement is a couche 1 product for reviewed incident and improvement
-reporting, executable reproduction, deterministic fix verification, and
-multi-system projection. `project.v1.yaml` owns current state; the foundation
-specification owns target architecture.
+Signalement is a product for reviewed incident and improvement reporting, executable
+reproduction, deterministic fix verification, and multi-system projection. Today it holds an
+experimental local browser extension. `project.v1.yaml` holds scope and acceptance criteria;
+the [foundation specification](docs/specs/2026-09-10-signalement-foundation.md) holds the target
+architecture. Shared rules: [`RULES.md`](https://github.com/libre-ai/project-governance/blob/HEAD/RULES.md).
 
 ## Domain doctrine
 
@@ -18,13 +19,12 @@ specification owns target architecture.
 - Approved assertions and visual references are immutable. Changes create traceable versions.
 - A verdict is deterministic. Unevaluated assertions can never produce `fix-validated`.
 - Provider, browser, and execution capabilities stay unverified until their exact profile passes.
-- Runtime contracts are canonical in `libre-ai/schemas-and-contracts`, never redefined here.
+- Contracts are local and authoritative in [`vendor/contracts/`](vendor/contracts/README.md). Change them only as that file says.
 
 ## Commands
 
-- `bun run check:tree` — staged-tree, lint, types, and tests before the root commit.
-- `bun run check` — tree gate plus every historical blob reachable from the current HEAD in an isolated development audit; required before and after committing.
-- `bun run check:public-history` — exact authorized-ref inventory for first-publication attestation; distinct from the development gate.
+- `bun run check:tree`: boundary scan of the staged tree, contracts, builds, lint, types and tests.
+- `bun run check`: `check:tree` plus every object reachable from `HEAD`. Run it before and after committing.
 
 ## Working here
 

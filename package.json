@@ -1,5 +1,5 @@
 {
-  "name": "@libre-ai/signalement",
+  "name": "@libre-ai/issue-reporting",
   "version": "0.0.0",
   "description": "Specification and security foundation for open incident reporting, reproduction, fix verification, and multi-system projection.",
   "private": true,
@@ -27,8 +27,6 @@
     "check:qualification": "bun tools/ci/check-qualification.ts",
     "check:public-boundary": "bun tools/ci/check-public-boundary.ts",
     "check:development-history": "bun tools/ci/check-development-history.ts",
-    "check:public-history": "bun tools/ci/check-public-history.ts",
-    "check:remote-attestation": "bun tools/publication/check-remote-attestation.ts",
     "lint": "biome ci .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "bun test",

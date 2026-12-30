@@ -1,7 +1,12 @@
 # Contributing
 
-Every commit must satisfy the Developer Certificate of Origin with an author-matching
-`Signed-off-by` trailer. No Contributor License Agreement grants proprietary relicensing.
+Shared rules: [`RULES.md`](https://github.com/libre-ai/project-governance/blob/HEAD/RULES.md).
+Every commit carries a `Signed-off-by` trailer matching its author (Developer Certificate of
+Origin). No Contributor License Agreement grants proprietary relicensing.
+
+The history check (`bun run check:development-history`) admits only the identities listed in
+[`tools/ci/public-policy.ts`](tools/ci/public-policy.ts): a new contributor is added there by pull
+request. See [`docs/audits/development-history.md`](docs/audits/development-history.md).
 
 ## Before opening a pull request
 
@@ -20,6 +25,6 @@ and synthetic artifacts generated outside Git history.
 Suspected vulnerabilities, exposed secrets, and exploit details must never enter a public
 issue or pull request. Use the [private security report of this repository](https://github.com/libre-ai/issue-reporting/security/advisories/new).
 
-Architecture or public-contract changes require an ADR. A provider, browser, or execution
-capability remains unqualified until its exact versioned acceptance suite passes; a mock or
-interface alone is not an operational integration.
+An architecture or contract change records its decision in [`docs/adr/`](docs/adr/). A provider,
+browser, or execution capability remains unqualified until its exact acceptance suite passes; a
+mock or interface alone is not an operational integration.

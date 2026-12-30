@@ -71,6 +71,7 @@ export interface PublicHistoryOptions extends PublicBoundaryOptions {
   readonly allowedCommitterIdentities?: readonly PublicGitIdentity[];
   readonly allowedAuthorAliases?: readonly PublicGitAuthorAlias[];
   readonly aliasSignedCommits?: readonly string[];
+  readonly allowedBots?: readonly PublicGitBot[];
   readonly gitEnvironment?: Readonly<Record<string, string>>;
   readonly authorizedRefs?: readonly string[];
   readonly maxCommits?: number;
@@ -89,6 +90,13 @@ export interface PublicGitIdentity {
 export interface PublicGitAuthorAlias {
   readonly canonical: PublicGitIdentity;
   readonly alias: PublicGitIdentity;
+}
+
+/** An automated author, admitted only with its exact committer and sign-off. */
+export interface PublicGitBot {
+  readonly author: PublicGitIdentity;
+  readonly committer: PublicGitIdentity;
+  readonly signer: PublicGitIdentity;
 }
 
 interface HistoricalIndex {
@@ -430,6 +438,7 @@ export function inspectGitMetadata(
   allowedCommitterIdentities: readonly PublicGitIdentity[] = [],
   allowedAuthorAliases: readonly PublicGitAuthorAlias[] = [],
   permitsAliasSigner = false,
+  allowedBots: readonly PublicGitBot[] = [],
 ): GitMetadataInspection {
   const source = decode(content);
   const separator = source.indexOf("\n\n");
@@ -445,6 +454,7 @@ export function inspectGitMetadata(
 
   const validatedIdentities: PublicGitIdentity[] = [];
   const ranges: { start: number; end: number; label: string }[] = [];
+  let bot: PublicGitBot | undefined;
   for (const header of identityHeaders) {
     const match = GIT_IDENTITY.exec(`${header.name} ${header.value}`);
     const name = match?.[2];
@@ -460,6 +470,21 @@ export function inspectGitMetadata(
       return { approved: false, contentForBoundary: source };
     }
     const identity = { name, email };
+    if (objectType === "commit" && header.name === "author") {
+      bot = allowedBots.find(({ author }) => matchesAllowedIdentity(identity, [author]));
+      if (bot) {
+        ranges.push({ start: header.start, end: header.end, label: "author <validated>" });
+        continue;
+      }
+    }
+    // The author header comes first: a bot author binds the committer that follows it.
+    if (bot) {
+      if (!matchesAllowedIdentity(identity, [bot.committer])) {
+        return { approved: false, contentForBoundary: source };
+      }
+      ranges.push({ start: header.start, end: header.end, label: "committer <validated>" });
+      continue;
+    }
     // A forge may commit a human-authored change, but never becomes its author or signer.
     const technicalCommitter =
       objectType === "commit" &&
@@ -513,12 +538,13 @@ export function inspectGitMetadata(
       )
     : undefined;
   const dcoIdentity = signerAlias?.canonical ?? signedIdentity;
-  if (
-    !matchesAllowedIdentity(dcoIdentity, allowedIdentities) ||
-    !validatedIdentities.some(
-      (identity) => identity.name === dcoIdentity.name && identity.email === dcoIdentity.email,
-    )
-  ) {
+  const signed = bot
+    ? matchesAllowedIdentity(signedIdentity, [bot.signer])
+    : matchesAllowedIdentity(dcoIdentity, allowedIdentities) &&
+      validatedIdentities.some(
+        (identity) => identity.name === dcoIdentity.name && identity.email === dcoIdentity.email,
+      );
+  if (!signed) {
     return { approved: false, contentForBoundary: source };
   }
   const terminalStart = messageStart + withoutFinalLf.lastIndexOf(terminalLine);
@@ -905,6 +931,7 @@ export async function inspectReachableHistory(
               options.allowedCommitterIdentities,
               options.allowedAuthorAliases,
               object.type === "commit" && (options.aliasSignedCommits ?? []).includes(object.sha),
+              options.allowedBots,
             )
           : null;
       const paths =

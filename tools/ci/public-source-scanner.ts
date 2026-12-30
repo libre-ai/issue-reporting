@@ -1,5 +1,4 @@
-// Credential and email detectors used by public-boundary.ts. Taken from
-// libre-ai/project-governance at 9e405713, reduced to what this repository calls.
+// Credential and email detectors used by public-boundary.ts.
 import { isIP } from "node:net";
 import { domainToASCII } from "node:url";
 

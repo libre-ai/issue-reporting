@@ -8,6 +8,6 @@ coverageReporter = ["text", "lcov"]
 coverageDir = "./coverage/export"
 coverageThreshold = 0.9
 coverageSkipTestFiles = true
-# Generated schema and byte-exact upstream authorities are verified by drift,
-# canonical fixtures and an independent consumer; coverage gates our adapter.
+# The generated validator and the contract files are verified by digest, canonical
+# fixtures and an independent consumer; coverage gates our adapter.
 coveragePathIgnorePatterns = ["**/vendor/**", "**/schema-validator.js", "**/node_modules/**"]

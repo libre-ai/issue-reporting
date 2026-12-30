@@ -40,6 +40,12 @@ Originals remain local encrypted quarantine and are excluded from the export.
 Video/audio sanitation and browser permissions require their own concrete evidence;
 a valid manifest does not prove redaction or consent.
 
+## Amendment — 2026-12-30
+
+The paragraph above about the external contract authority no longer applies. The contracts in
+`vendor/contracts/` are the authority. `check:contracts` checks their digests and the generated
+validator, and contacts no remote.
+
 ## Consequences and acceptance boundary
 
 - Permission surface is voluntary active-tab capture, with no host permissions or

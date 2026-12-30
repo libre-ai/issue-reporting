@@ -50,7 +50,7 @@ bun tools/contracts/verify-export.ts /path/to/synthetic-dossier.zip
 
 This verifies the local-export contract and byte integrity only. Review still needs
 to identify sensitive material in pixels, sound and free text. Suspected vulnerabilities
-and exposed secrets belong to the fleet private security channel, never this intake.
+and exposed secrets belong to the private security report of the repository, never this intake.
 
 ## Safari native packaging
 

@@ -207,10 +207,9 @@ Popup RDP recipe hash:
 Chrome 154 requalified the same editor bundle at `2026-10-07T07:43:26.491Z`,
 including the separate application-storage probe and actual browser-process
 restart. Its receipt remains **partial, exit 1**, because engine quota refusal
-could not be induced with the native one-byte override. The required CI command
-intentionally stays red for this missing qualification; application quota and
-native transaction-abort assertions do not replace it. A draft PR must remain
-non-mergeable while this gate is incomplete.
+could not be induced with the native one-byte override. Application quota and
+native transaction-abort assertions do not replace it. CI reports this as described
+under "Native quota and process restart".
 
 Additional Mozilla primary references for the local DevTools route:
 

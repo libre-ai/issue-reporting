@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildReview } from "../../packages/domain/export.ts";
 import { readZip, writeZip } from "../../packages/domain/zip.ts";
-import { vendoredDriftFailures } from "./check-drift.ts";
+import { contractDriftFailures } from "./check-drift.ts";
 import { writeValidator } from "./generate-validator.ts";
 import { inspectExportFile, verifyExport } from "./verify-export.ts";
 
@@ -25,8 +25,8 @@ async function review() {
     "2026-10-07T10:01:00Z",
   );
 }
-test("vendor is pinned byte-exact and generated schema is reproducible", async () =>
-  expect(await vendoredDriftFailures()).toEqual([]));
+test("contracts are byte-exact and generated schema is reproducible", async () =>
+  expect(await contractDriftFailures()).toEqual([]));
 test("fresh independent authority consumer accepts ZIP and rejects changed inventory/content", async () => {
   const bytes = await (await review()).toZip();
   expect(verifyExport(bytes)).toEqual([]);

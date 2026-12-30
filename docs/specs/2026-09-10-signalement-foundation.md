@@ -1,6 +1,6 @@
 # Libre AI Signalement — Foundation Specification
 
-**Status:** locally accepted foundation; product capabilities remain unimplemented and unqualified.
+**Status:** accepted foundation and target architecture. An experimental local extension exists; no capability is qualified.
 
 ## Product statement
 
@@ -12,10 +12,6 @@ deterministic verification results to every selected target.
 The product is not a ticket tracker. A Dossier is the canonical evidence-bearing
 record; Jira, GitHub, GitLab, Linear, Plane, internal tools, and other systems hold
 external projections of that record.
-
-The product has no standalone promise or identity: public communication remains under
-the Libre AI family promise. Capability language is derived from verified project state,
-never from a product tagline.
 
 ## Outcomes
 
@@ -40,7 +36,7 @@ never from a product tagline.
 - Claiming support for a browser, provider, or deployment profile that has not passed
   its exact qualification suite.
 - Receiving suspected vulnerabilities, exposed secrets, or exploit details through a
-  Dossier; those use the fleet `SECURITY.md` private channel.
+  Dossier; those use the private security report of this repository.
 
 ## Canonical model
 
@@ -56,8 +52,7 @@ never from a product tagline.
 - `ExternalProjection`: target-specific identifier, field mapping, authority rules,
   delivery cursor, and synchronization state.
 
-Canonical public contracts live in `libre-ai/contracts`. Any copy in this repository
-is a generated, SHA-pinned projection guarded byte-for-byte against drift.
+Contracts are local and authoritative in `vendor/contracts/`, pinned byte for byte.
 
 ## System boundaries
 
@@ -132,8 +127,7 @@ flowchart LR
 
 ## Repository topology
 
-The repository owns one Bun workspace and one Cargo workspace. Files that implement a
-single product remain together; reusable contracts stay in their existing authorities.
+Target layout. Most of these directories do not exist yet.
 
 ```text
 apps/
@@ -150,32 +144,8 @@ packages/
 connectors/            Provider adapters with independent capability manifests
 crates/                Security-, proof-, and execution-sensitive Rust components
 workers/               Linux and macOS execution-point implementations
-contracts/             Generated locked-contract projections only
+vendor/contracts/      Local authoritative contracts
 qualification/         Versioned assumptions, risks, matrices, and decisions
 deploy/                Portable self-hosted and Clever EU profiles
 tests/                 Cross-boundary contract, integration, and end-to-end suites
-tools/agent/            Repository-native work-package orchestrator
 ```
-
-## Bootstrap acceptance
-
-The sealed repository is eligible for first publication only when:
-
-1. The product name has been signed into the governance LEXICON.
-2. The repository contains no captured page, ticket, credential, personal email, or
-   organization instance data.
-3. A red/green public-boundary proof demonstrates rejection of a synthetic leak and
-   acceptance after its removal.
-4. A public-history gate refuses unexpected refs and inspects every reachable Git
-   object, commit identity/message and annotated-tag identity/message without path
-   exclusions.
-5. `project.v1.yaml` states the current product state; no repository check validates it against a
-   card schema.
-6. Licensing is machine-readable: EUPL-1.2 for first-party network runtime,
-   Apache-2.0 for connector adoption boundaries, and CC-BY-4.0 for editorial docs.
-7. The complete local gate is green without requiring provider credentials.
-8. Every capability is honestly labelled `specified`, `catalogued`, `unverified`, or
-   `verified`; no integration is presented as operational.
-9. ADR-0038/I-30 is followed: exact OIDs are pushed first to an empty private remote,
-   reproduced from a complete private clone, and attested in Governance before any
-   separate public-visibility action.
