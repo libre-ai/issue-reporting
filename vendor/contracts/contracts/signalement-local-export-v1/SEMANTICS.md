@@ -1,8 +1,8 @@
-# Signalement local export v1 — candidate semantics
+# Signalement local export v1 — semantics
 
-Status: candidate, pending architecture, security and privacy review. Schema:
+Status: locked. Schema:
 `contracts/schemas/signalement-local-export.v1.schema.json`. Authority-fixture
-verifier: `tools/quality/signalement-local-export-v1.ts`. No consumer is qualified.
+verifier: `tools/quality/signalement-local-export-v1.ts`.
 
 ## Scope and trust
 
@@ -109,9 +109,6 @@ ASCII-only example includes a frozen canonical preimage and digest independently
 computed with Python sorted compact JSON and hashlib.sha256; the TypeScript
 canonicalizer and hasher must agree with both.
 
-`bun run check:signalement-export` validates synthetic logical maps and adversarial
-mutations at a blocking 90% coverage threshold. `bun run check:contracts` also
-validates positive/negative schema fixtures. The checked-in synthetic example
-contains only invented text; no production dossier, screen or personal data.
-Authoring evidence is not a role verdict. Review follows Governance
-`docs/reviews/AGENT-REVIEW-PROTOCOL.md` on an immutable candidate commit.
+`bun run check:export` validates the schema fixtures, the invalid mutations and the
+synthetic logical map against the shipped validator and the verifier. The checked-in
+synthetic example contains only invented text; no production dossier, screen or personal data.
