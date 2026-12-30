@@ -16,9 +16,10 @@ function sha256(bytes: string | Uint8Array): string {
 }
 
 /** Offline checks over the vendored copy: pin identity, inventory, hashes, catalog, validator. */
-export async function vendoredDriftFailures(): Promise<string[]> {
+export async function vendoredDriftFailures(
+  root = new URL("../../vendor/contracts/", import.meta.url),
+): Promise<string[]> {
   const failures: string[] = [];
-  const root = new URL("../../vendor/contracts/", import.meta.url);
   if (sha256(await readFile(new URL("pin.json", root))) !== PIN_DIGEST) return ["pin.digest"];
   if (
     pin.repository !== AUTHORITY_REPOSITORY ||

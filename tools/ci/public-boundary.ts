@@ -2,7 +2,7 @@ import {
   containsCredentialMarker,
   containsEmailIdentifierExcludingRfc2606Examples,
   decodeSensitiveMarkers,
-} from "@libre-ai/governance/tools/quality/public-source-scanner";
+} from "./public-source-scanner";
 
 export interface PublicFile {
   readonly path: string;

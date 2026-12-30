@@ -1,12 +1,14 @@
 import { expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import pin from "../../vendor/contracts/pin.json";
 import {
   type AuthorityReader,
   authorityDriftFailures,
   readAuthorityWithGit,
+  vendoredDriftFailures,
 } from "./check-drift.ts";
 
 const paths = Object.keys(pin.files);
@@ -135,4 +137,23 @@ test("unmerged pins, missing files and changed bytes each fail the authority gat
     verified: paths.length - 2,
     servedBranch: "main",
   });
+});
+
+test("a tampered vendor copy or pin fails the offline gate", async () => {
+  const root = await mkdtemp(join(tmpdir(), "signalement-vendor-test-"));
+  const status = pin.status;
+  try {
+    await cp(vendor, root, { recursive: true });
+    await writeFile(join(root, "extra.txt"), "undeclared");
+    const victim = paths.find((path) => path.endsWith(".md")) ?? "";
+    await writeFile(join(root, victim), "tampered");
+    pin.status = "draft";
+    const failures = await vendoredDriftFailures(pathToFileURL(`${root}/`));
+    expect(failures).toContain("pin.identity");
+    expect(failures).toContain("vendor.inventory");
+    expect(failures).toContain(`vendor.drift:${victim}`);
+  } finally {
+    pin.status = status;
+    await rm(root, { recursive: true, force: true });
+  }
 });

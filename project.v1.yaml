@@ -39,7 +39,7 @@ non_goals:
   - "Qualifier universellement une famille fournisseur dont les éditions ont des contrats différents."
 dependencies:
   - on: libre-ai/project-governance
-    why: "doctrine de flotte, schéma de fiche, gates de sécurité et workflows réutilisables"
+    why: "workflows réutilisables de licences et d'hygiène de contexte"
     pinned: "9e4057134888ab08408b68e9f4efa887c6589ce9"
   - on: libre-ai/schemas-and-contracts
     why: "autorité verrouillée du contrat signalement-local-export-v1; les autres contrats restent futurs"
