@@ -1,6 +1,6 @@
 # Contributing
 
-Shared rules: [`RULES.md`](https://github.com/libre-ai/project-governance/blob/main/RULES.md).
+Shared rules: [`RULES.md`](https://github.com/libre-ai/project-governance/blob/HEAD/RULES.md).
 Every commit carries a `Signed-off-by` trailer matching its author (Developer Certificate of
 Origin). No Contributor License Agreement grants proprietary relicensing.
 

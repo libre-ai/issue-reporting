@@ -6,7 +6,7 @@ Signalement is a product for reviewed incident and improvement reporting, execut
 reproduction, deterministic fix verification, and multi-system projection. Today it holds an
 experimental local browser extension. `project.v1.yaml` holds scope and acceptance criteria;
 the [foundation specification](docs/specs/2026-09-10-signalement-foundation.md) holds the target
-architecture. Shared rules: [`RULES.md`](https://github.com/libre-ai/project-governance/blob/main/RULES.md).
+architecture. Shared rules: [`RULES.md`](https://github.com/libre-ai/project-governance/blob/HEAD/RULES.md).
 
 ## Domain doctrine
 
