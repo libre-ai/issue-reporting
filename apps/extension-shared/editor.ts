@@ -741,10 +741,10 @@ bind("export", async () => {
   const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "signalement-dossier.zip";
+  link.download = "issue-reporting-dossier.zip";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  status("Téléchargement de l’export approuvé déclenché : signalement-dossier.zip.");
+  status("Téléchargement de l’export approuvé déclenché : issue-reporting-dossier.zip.");
 });
 /** From the first click or key, the browser's own confirmation protects the capture. */
 function releaseOnFirstTouch(release: () => void) {

@@ -63,7 +63,7 @@ jobs:
           set -euo pipefail
           gh release create "v$VERSION" dist/packages/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Signalement $VERSION" --notes-file "docs/releases/$VERSION.md"
+            --title "Issue Reporting $VERSION" --notes-file "docs/releases/$VERSION.md"
 
   # Inactive, and says so, until the store secrets are set.
   stores:

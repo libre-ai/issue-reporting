@@ -62,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
-            --pattern "signalement-*-$VERSION.zip" --pattern SHA256SUMS
+            --pattern "issue-reporting-*-$VERSION.zip" --pattern SHA256SUMS
           (cd "$RUNNER_TEMP/release" && sha256sum --check --strict SHA256SUMS)
           git archive --format=zip --output="$RUNNER_TEMP/source.zip" "v$VERSION"
       - name: Submit to Mozilla and compare the signed file with the package
@@ -73,13 +73,13 @@ jobs:
           AMO_CHANNEL: ${{ vars.AMO_CHANNEL }}
           VERSION: ${{ inputs.version }}
         run: |
-          bun tools/stores/amo.ts "$VERSION" "$RUNNER_TEMP/release/signalement-firefox-$VERSION.zip" \
-            "$RUNNER_TEMP/source.zip" "$RUNNER_TEMP/signalement-firefox-$VERSION-signed.xpi"
+          bun tools/stores/amo.ts "$VERSION" "$RUNNER_TEMP/release/issue-reporting-firefox-$VERSION.zip" \
+            "$RUNNER_TEMP/source.zip" "$RUNNER_TEMP/issue-reporting-firefox-$VERSION-signed.xpi"
       - if: steps.gate.outputs.active == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed-firefox
-          path: ${{ runner.temp }}/signalement-firefox-${{ inputs.version }}-signed.xpi
+          path: ${{ runner.temp }}/issue-reporting-firefox-${{ inputs.version }}-signed.xpi
           if-no-files-found: error
 
   # Apart from the signing job, so that no job holds both the Mozilla secret and a write token.
@@ -133,7 +133,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
-            --pattern "signalement-*-$VERSION.zip" --pattern SHA256SUMS
+            --pattern "issue-reporting-*-$VERSION.zip" --pattern SHA256SUMS
           (cd "$RUNNER_TEMP/release" && sha256sum --check --strict SHA256SUMS)
       # Staged publication: an accepted version stays private until the owner publishes it.
       - name: Upload exactly that package and submit it for review
@@ -143,4 +143,4 @@ jobs:
           CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
           CWS_ITEM_ID: ${{ secrets.CWS_ITEM_ID }}
           VERSION: ${{ inputs.version }}
-        run: bun tools/stores/cws.ts "$VERSION" "$RUNNER_TEMP/release/signalement-chrome-$VERSION.zip"
+        run: bun tools/stores/cws.ts "$VERSION" "$RUNNER_TEMP/release/issue-reporting-chrome-$VERSION.zip"

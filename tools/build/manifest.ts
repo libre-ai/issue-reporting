@@ -7,13 +7,13 @@ const icons = Object.fromEntries(ICON_SIZES.map((size) => [size, `icon-${size}.p
 export function extensionManifest(target: BrowserTarget) {
   return {
     manifest_version: 3,
-    name: "Signalement — capture locale relue",
+    name: "Issue Reporting — capture locale relue",
     version: "0.1.0",
     description:
       "Capture volontaire, brouillons chiffrés et export local approuvé. Qualification en cours.",
     permissions: ["activeTab"],
     icons,
-    action: { default_popup: "popup.html", default_title: "Signalement", default_icon: icons },
+    action: { default_popup: "popup.html", default_title: "Issue Reporting", default_icon: icons },
     background:
       target === "chrome" ? { service_worker: "background.js" } : { scripts: ["background.js"] },
     content_security_policy: {
@@ -24,7 +24,7 @@ export function extensionManifest(target: BrowserTarget) {
       ? {
           browser_specific_settings: {
             gecko: {
-              id: "signalement@libre-ai.invalid",
+              id: "issue-reporting@libre-ai",
               strict_min_version: "126.0",
               data_collection_permissions: { required: ["none"] },
             },

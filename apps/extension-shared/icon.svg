@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <title>Signalement</title>
+  <title>Issue Reporting</title>
   <!-- A capture frame around a masked line. 96x96 artwork, 16 px of padding (Chrome Web Store). -->
   <rect x="16" y="16" width="96" height="96" rx="20" fill="#174a92"/>
   <path d="M36 52V36h16M76 36h16v16M92 76v16H76M52 92H36V76" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>

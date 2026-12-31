@@ -26,7 +26,7 @@ asks for an accessible written account in the observed-behavior field.
   is sent to the export domain.
 - Fresh WebM output is parsed under an allowlist. Free-form names, timestamps, tags,
   attachments, chapters, seek tables and source software strings are discarded.
-  Required software fields contain the constant `signalement`; TrackUIDs use local
+  Required software fields contain the constant `issue-reporting`; TrackUIDs use local
   track numbers. Codec data is restricted to VP8/VP9 and the bounded OpusHead profile.
   Unknown elements fail closed. This restricted parser is for freshly reencoded
   streams, not arbitrary imported WebM containers or encrypted input formats.

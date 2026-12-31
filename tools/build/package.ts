@@ -92,7 +92,7 @@ if (import.meta.main) {
         bytes: new Uint8Array(await Bun.file(join(directory, path)).arrayBuffer()),
       })),
     );
-    const name = `signalement-${browser}-${extensionManifest(browser).version}.zip`;
+    const name = `issue-reporting-${browser}-${extensionManifest(browser).version}.zip`;
     const bytes = packageZip(files);
     await Bun.write(join(output, name), bytes);
     packages.push({ path: name, bytes });

@@ -7,9 +7,9 @@ Ce qu'exigent les éditeurs et ce qui ne se défait pas : [`README.md`](README.m
 
 | Décision | Recommandation | Ce qu'elle engage |
 | --- | --- | --- |
-| identifiant Firefox `signalement@libre-ai.invalid` | le garder s'il convient comme identifiant définitif ; sinon le changer **maintenant** dans `tools/build/manifest.ts` et `tools/journey/firefox.ts` | définitif à la première signature |
+| identifiant Firefox `issue-reporting@libre-ai` | le garder s'il convient comme identifiant définitif ; sinon le changer **maintenant** dans `tools/build/manifest.ts` et `tools/journey/firefox.ts` | définitif à la première signature |
 | canal Firefox : `listed` ou `unlisted` | `listed` : bouton « Ajouter à Firefox » et mises à jour sans rien héberger | `listed` rend le nom et la fiche publics |
-| nom public : « Signalement — capture locale relue », éditeur « Libre AI » | — | visible dans les deux magasins |
+| nom public : « Issue Reporting — capture locale relue », éditeur « Libre AI » | — | visible dans les deux magasins |
 
 Une quatrième décision **bloque le Chrome Web Store** (étapes 6 à 8) : le fichier exporté n'est pas
 chiffré. Voir [`data-disclosure.md`](data-disclosure.md), « Point ouvert ». Après elle, la phrase d'usage
@@ -112,10 +112,10 @@ fiche.
 
 Engage : la fiche, son identifiant, le numéro 0.1.0 chez Google.
 
-1. Prendre `signalement-chrome-0.1.0.zip` de la version GitHub :
+1. Prendre `issue-reporting-chrome-0.1.0.zip` de la version GitHub :
 
 ```fish
-gh release download v0.1.0 -R libre-ai/issue-reporting -p signalement-chrome-0.1.0.zip -D ~/Téléchargements
+gh release download v0.1.0 -R libre-ai/issue-reporting -p issue-reporting-chrome-0.1.0.zip -D ~/Téléchargements
 ```
 
 2. Tableau de bord, « Add new item » : déposer le fichier.
@@ -164,7 +164,7 @@ redevient un brouillon à soumettre de nouveau
 
 Le magasin peut accepter un envoi sans que son API montre tout de suite la version. Une relance renverrait
 alors le même numéro, que le magasin refuse. **Ne relancez pas avant d'avoir regardé** le tableau de bord,
-extension Signalement, onglet Package (numéro du paquet) et état de la fiche :
+extension Issue Reporting, onglet Package (numéro du paquet) et état de la fiche :
 
 | Ce que le tableau de bord montre pour ce numéro | Quoi faire | Ne pas faire |
 | --- | --- | --- |

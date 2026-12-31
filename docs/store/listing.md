@@ -13,8 +13,8 @@ dit dès son début que l'interface est en français. Firefox accepte les deux l
 
 ## Nom
 
-- français : Signalement — capture locale relue
-- anglais (fiche Firefox) : Signalement — reviewed local capture
+- français : Issue Reporting — capture locale relue
+- anglais (fiche Firefox) : Issue Reporting — reviewed local capture
 
 ## Description courte
 
@@ -33,13 +33,13 @@ Anglais :
 ## Description longue, français
 
 ```text
-Signalement sert à décrire un problème constaté sur une page web et à remettre vous-même le fichier obtenu à qui de droit.
+Issue Reporting sert à décrire un problème constaté sur une page web et à remettre vous-même le fichier obtenu à qui de droit.
 
 - capture de la partie visible de la page, seulement quand vous le demandez ;
 - vidéo d'une source que vous choisissez, sans le son par défaut ;
 - masquage, recadrage et encadrement avant tout export ;
 - brouillons chiffrés par votre phrase secrète, conservés 24 heures ou 7 jours ;
-- fichier signalement-dossier.zip, après relecture et approbation.
+- fichier issue-reporting-dossier.zip, après relecture et approbation.
 
 L'extension n'envoie rien : ni serveur, ni ticket, ni synchronisation. Elle ne collecte ni journal réseau, ni contenu de requête, ni cookie. Elle ne repère pas les données sensibles à votre place : la capture montre tout ce qui était visible. Elle ne reproduit pas le problème et ne valide aucun correctif.
 
@@ -49,7 +49,7 @@ Version expérimentale. L'interface est en français seulement. Ne l'utilisez pa
 ## Description longue, anglais
 
 ```text
-Signalement helps you describe a problem seen on a web page and hand the resulting file to whoever should get it.
+Issue Reporting helps you describe a problem seen on a web page and hand the resulting file to whoever should get it.
 
 The interface is in French only.
 
@@ -57,7 +57,7 @@ The interface is in French only.
 - records a video of a source you choose, without sound by default;
 - masks, crops and frames before any export;
 - keeps drafts encrypted with your passphrase, for 24 hours or 7 days;
-- produces signalement-dossier.zip after you reviewed and approved it.
+- produces issue-reporting-dossier.zip after you reviewed and approved it.
 
 The extension sends nothing: no server, no ticket, no synchronisation. It collects no network log, request body or cookie. It does not find sensitive data for you: the capture shows everything that was visible. It does not reproduce the problem and validates no fix.
 

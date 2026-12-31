@@ -29,7 +29,7 @@ const output = join(root, "test-results/browser-check/chrome", crypto.randomUUID
 /** What the exported manifest must still declare for the resumed, cropped and masked capture. */
 const EXPECTED_LINEAGE = ["crop", "redaction"] as const;
 await mkdir(output, { recursive: true });
-const profile = await mkdtemp(join(tmpdir(), "signalement-chrome-qualification-"));
+const profile = await mkdtemp(join(tmpdir(), "issue-reporting-chrome-qualification-"));
 const fixture = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
@@ -350,7 +350,7 @@ try {
   const envelopeSnapshot = async () =>
     evaluate(
       session,
-      `(async()=>{const db=await new Promise((resolve,reject)=>{const request=indexedDB.open('signalement-encrypted-drafts',1);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});try{const item=await new Promise((resolve,reject)=>{const request=db.transaction('vault','readonly').objectStore('vault').get('encrypted');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});return {revision:item.revision,ciphertextHash:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',item.ciphertext)),byte=>byte.toString(16).padStart(2,'0')).join('')};}finally{db.close();}})()`,
+      `(async()=>{const db=await new Promise((resolve,reject)=>{const request=indexedDB.open('issue-reporting-encrypted-drafts',1);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});try{const item=await new Promise((resolve,reject)=>{const request=db.transaction('vault','readonly').objectStore('vault').get('encrypted');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});return {revision:item.revision,ciphertextHash:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',item.ciphertext)),byte=>byte.toString(16).padStart(2,'0')).join('')};}finally{db.close();}})()`,
     );
   const beforeQuota = await envelopeSnapshot();
   const originalDraftId = await evaluate(session, "document.getElementById('drafts').value");
@@ -521,12 +521,12 @@ try {
   await evaluate(session, "document.getElementById('approved').checked=true");
   await click("export");
   await status("Téléchargement");
-  await waitFor(async () => (await readdir(output)).includes("signalement-dossier.zip"));
+  await waitFor(async () => (await readdir(output)).includes("issue-reporting-dossier.zip"));
   const verify = Bun.spawn(
     [
       process.execPath,
       join(root, "tools/contracts/verify-export.ts"),
-      join(output, "signalement-dossier.zip"),
+      join(output, "issue-reporting-dossier.zip"),
     ],
     { stdout: "pipe", stderr: "pipe" },
   );
@@ -534,7 +534,7 @@ try {
   if ((await verify.exited) !== 0 || !JSON.parse(verdict).valid)
     throw new Error("Independent export verifier rejected");
   const exportedFiles = readZip(
-    new Uint8Array(await Bun.file(join(output, "signalement-dossier.zip")).arrayBuffer()),
+    new Uint8Array(await Bun.file(join(output, "issue-reporting-dossier.zip")).arrayBuffer()),
   );
   const exportedMedia = exportedFiles.filter((file) => file.path.endsWith(".png"));
   if (

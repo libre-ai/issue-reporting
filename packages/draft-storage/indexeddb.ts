@@ -1,6 +1,6 @@
 import { type AtomicStore, type Envelope, LIMITS } from "./vault.ts";
 
-export const DRAFT_DATABASE = "signalement-encrypted-drafts";
+export const DRAFT_DATABASE = "issue-reporting-encrypted-drafts";
 
 export class IndexedDbStore implements AtomicStore {
   private constructor(private readonly database: IDBDatabase) {}

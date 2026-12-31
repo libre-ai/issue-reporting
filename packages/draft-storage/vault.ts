@@ -147,7 +147,7 @@ function validate(draft: Draft) {
   if (size > LIMITS.draft) throw new Error("Draft quota");
 }
 function aad(revision: number) {
-  return encoder.encode(`signalement-internal-vault-v1:${revision}`);
+  return encoder.encode(`issue-reporting-internal-vault-v1:${revision}`);
 }
 function clearDrafts(drafts: Draft[]): void {
   for (const draft of drafts) {

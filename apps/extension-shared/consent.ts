@@ -2,8 +2,8 @@ import { DRAFT_DATABASE } from "../../packages/draft-storage/indexeddb.ts";
 
 /** Raise it when what is processed changes: the person is then asked again. */
 export const CONSENT_VERSION = 1;
-export const WITHDRAWAL_CHANNEL = "signalement-consent";
-const DATABASE = "signalement-consent";
+export const WITHDRAWAL_CHANNEL = "issue-reporting-consent";
+const DATABASE = "issue-reporting-consent";
 
 function request<T>(pending: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {

@@ -89,7 +89,7 @@ export async function signFirefox(input: Submission): Promise<Outcome> {
   const addonExists = await exists(addon);
   if (!addonExists || !(await exists(versionUrl))) {
     const form = new FormData();
-    form.set("upload", new Blob([input.built]), "signalement.zip");
+    form.set("upload", new Blob([input.built]), "issue-reporting.zip");
     form.set("channel", input.channel);
     let upload = await json<{ uuid: string; processed: boolean; valid?: boolean }>(
       `${API}/upload/`,

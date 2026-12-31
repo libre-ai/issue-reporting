@@ -1,4 +1,4 @@
-# Installer Signalement 0.1.0
+# Installer Issue Reporting 0.1.0
 
 <!-- unpublished:start -->
 > **Aucune version n'est encore publiée : le téléchargement décrit plus bas n'existe pas.**
@@ -65,7 +65,7 @@ extérieure au projet ne l'a encore fait.
 - enregistre une vidéo de la source que vous choisissez, sans le son par défaut ;
 - permet de masquer, recadrer et encadrer avant tout export ;
 - garde des brouillons chiffrés par votre phrase secrète, 24 heures ou 7 jours ;
-- produit un fichier `signalement-dossier.zip` après que vous l'avez relu et approuvé.
+- produit un fichier `issue-reporting-dossier.zip` après que vous l'avez relu et approuvé.
 
 ## Ce qu'elle ne fait pas
 
@@ -82,8 +82,8 @@ extérieure au projet ne l'a encore fait.
 Ouvrez la [page de la version 0.1.0](https://github.com/libre-ai/issue-reporting/releases/tag/v0.1.0)
 et prenez le fichier de votre navigateur, sous « Assets » :
 
-- `signalement-chrome-0.1.0.zip`
-- `signalement-firefox-0.1.0.zip`
+- `issue-reporting-chrome-0.1.0.zip`
+- `issue-reporting-firefox-0.1.0.zip`
 
 Pour vérifier le fichier (facultatif, Linux), téléchargez aussi `SHA256SUMS` dans le même dossier puis :
 
@@ -101,13 +101,13 @@ n'est pas signée ; qui pourrait remplacer l'un pourrait remplacer l'autre.
 
 ## Installer dans Chrome
 
-1. Décompressez `signalement-chrome-0.1.0.zip` dans un dossier que vous **garderez** : Chrome lit
+1. Décompressez `issue-reporting-chrome-0.1.0.zip` dans un dossier que vous **garderez** : Chrome lit
    l'extension dans ce dossier à chaque démarrage.
 2. Tapez `chrome://extensions` dans la barre d'adresse.
 3. Activez **Mode développeur**, en haut à droite.
 4. Cliquez **Charger l'extension non empaquetée** et choisissez le dossier décompressé (celui qui
    contient `manifest.json`).
-5. Une carte « Signalement — capture locale relue 0.1.0 » apparaît, et l'icône de Signalement (un cadre
+5. Une carte « Issue Reporting — capture locale relue 0.1.0 » apparaît, et l'icône d’Issue Reporting (un cadre
    blanc sur fond bleu) dans la barre d'outils. Sinon, ouvrez l'icône en forme de pièce de puzzle.
 
 L'extension reste après un redémarrage. Ne déplacez pas et ne renommez pas le dossier : l'extension
@@ -121,10 +121,10 @@ Elle se charge donc comme module **temporaire**. Ne décompressez pas le fichier
 
 1. Tapez `about:debugging#/runtime/this-firefox` dans la barre d'adresse.
 2. Cliquez **Charger un module complémentaire temporaire…** et choisissez
-   `signalement-firefox-0.1.0.zip`.
-3. « Signalement — capture locale relue » apparaît sous « Extensions temporaires ».
+   `issue-reporting-firefox-0.1.0.zip`.
+3. « Issue Reporting — capture locale relue » apparaît sous « Extensions temporaires ».
 4. Sur une page web, ouvrez l'icône en forme de pièce de puzzle, puis cliquez
-   « Signalement ». Firefox écrit « Permission requise pour lire et modifier des données » : le clic
+   « Issue Reporting ». Firefox écrit « Permission requise pour lire et modifier des données » : le clic
    accorde l'accès à l'onglet en cours, pour cette fois.
 
 **À chaque redémarrage de Firefox, l'extension disparaît.** Refaites les étapes 1 et 2 avec le même
@@ -135,7 +135,7 @@ fichier. Vos brouillons sont retrouvés. Si au contraire vous cliquez **Supprime
 
 1. Ouvrez la page qui pose problème (une adresse `http` ou `https` ; les pages internes du
    navigateur sont refusées).
-2. Cliquez l'icône Signalement. La première fois, lisez ce que l'extension traite et cliquez
+2. Cliquez l'icône Issue Reporting. La première fois, lisez ce que l'extension traite et cliquez
    **J'accepte ce traitement** ; sans cela rien n'est capturé. Puis **Capturer la zone visible**. Un onglet « revue locale »
    s'ouvre avec votre capture. Elle n'est qu'en mémoire : si vous fermez ou rechargez cet onglet
    sans avoir enregistré de brouillon, elle est perdue. Le navigateur demande alors confirmation.
@@ -155,12 +155,12 @@ fichier. Vos brouillons sont retrouvés. Si au contraire vous cliquez **Supprime
 6. Cliquez **Préparer la revue exacte**. Relisez le texte et l'image affichés : c'est exactement ce
    que contiendra le fichier.
 7. Cochez « J'ai relu les textes et chaque pixel du média… », puis **Approuver et télécharger
-   l'export**. `signalement-dossier.zip` arrive dans votre dossier de téléchargements. Son fichier
+   l'export**. `issue-reporting-dossier.zip` arrive dans votre dossier de téléchargements. Son fichier
    `README.md` dit ce que contient l'archive. L'extension ne l'envoie à personne : vous la remettez à
    qui vous voulez. Télécharger l'export n'enregistre pas de brouillon : fermer l'onglet demande
    encore confirmation.
 
-Pour reprendre un brouillon : icône Signalement, **Créer ou reprendre un brouillon**, phrase,
+Pour reprendre un brouillon : icône Issue Reporting, **Créer ou reprendre un brouillon**, phrase,
 **Déverrouiller**, **Reprendre le brouillon**.
 
 Pour une vidéo : **Choisir une source et enregistrer**, choisissez la source dans la fenêtre du
@@ -179,14 +179,14 @@ puis cochez la relecture. Un masque vidéo reste à la même place pendant toute
 
 ## Retirer votre accord
 
-Icône Signalement, **Retirer mon accord**, puis **Supprimer les brouillons et retirer**. Les brouillons
+Icône Issue Reporting, **Retirer mon accord**, puis **Supprimer les brouillons et retirer**. Les brouillons
 sont supprimés et les onglets de revue ouverts effacés ; les fichiers déjà téléchargés restent.
 
 ## Désinstaller
 
 Désinstaller efface les brouillons. Les fichiers déjà téléchargés restent.
 
-- Chrome : `chrome://extensions`, **Supprimer** sur la carte Signalement, confirmez, puis supprimez
+- Chrome : `chrome://extensions`, **Supprimer** sur la carte Issue Reporting, confirmez, puis supprimez
   le dossier décompressé.
 - Firefox : `about:debugging#/runtime/this-firefox`, **Supprimer**. Redémarrer Firefox retire aussi
   l'extension, mais laisse les brouillons dans le profil : pour les effacer, supprimez-les depuis

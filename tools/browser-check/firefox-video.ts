@@ -33,7 +33,7 @@ const build = await Bun.build({
 });
 if (!build.success || !build.outputs[0]) throw new Error("Video fixture build failed");
 const script = await build.outputs[0].text();
-const profile = await mkdtemp(join(tmpdir(), "signalement-firefox-video-"));
+const profile = await mkdtemp(join(tmpdir(), "issue-reporting-firefox-video-"));
 const output = join(root, "test-results/browser-check/firefox-video", crypto.randomUUID());
 await mkdir(output, { recursive: true });
 await writeFile(

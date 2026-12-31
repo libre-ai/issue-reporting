@@ -51,7 +51,7 @@ test("removes titles, dates and source software strings, replacing required soft
   const result = sanitizeWebm(fixture(element(0x4d80, text("SYNTHETIC_ENCODER_NAME"))), false);
   const decoded = new TextDecoder().decode(result);
   expect(decoded).not.toContain("SYNTHETIC");
-  expect(decoded).toContain("signalement");
+  expect(decoded).toContain("issue-reporting");
 });
 test("rejects unknown info elements and malformed sizes", () => {
   expect(() => sanitizeWebm(fixture(element(0x81, [1])), false)).toThrow();

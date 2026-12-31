@@ -6,7 +6,7 @@ import { clickInPopup, popupRdp } from "../browser-check/popup-rdp";
 import { type Driver, type ExtensionRequest, waitFor } from "./driver";
 import { FIXTURE_ORIGIN } from "./proxy";
 
-const ADDON = "signalement@libre-ai.invalid";
+const ADDON = "issue-reporting@libre-ai";
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 
 export async function firefoxDriver(options: {

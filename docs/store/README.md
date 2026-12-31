@@ -60,7 +60,7 @@ est ignorée avant Firefox 140, alors que le manifeste accepte 126).
 
 | Choix | Réversible ? | Source |
 | --- | --- | --- |
-| identifiant Firefox `signalement@libre-ai.invalid` | **non** après la première signature ; un module supprimé rend l'identifiant inutilisable pour toujours | <https://mozilla.github.io/addons-server/topics/api/addons.html> (Delete) |
+| identifiant Firefox `issue-reporting@libre-ai` | **non** après la première signature ; un module supprimé rend l'identifiant inutilisable pour toujours | <https://mozilla.github.io/addons-server/topics/api/addons.html> (Delete) |
 | numéro d'une version envoyée à un magasin | **non** : il faut un numéro supérieur | même page ; <https://developer.chrome.com/docs/webstore/update> |
 | fichier signé remis à une personne | **non** : Mozilla peut seulement le bloquer | <https://extensionworkshop.com/documentation/publish/add-on-policies/> |
 | `update_url` (distribution par soi-même) | **non** pour les installations existantes | <https://extensionworkshop.com/documentation/manage/updating-your-extension/> |

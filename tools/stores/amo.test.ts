@@ -3,7 +3,7 @@ import { packageZip } from "../build/package";
 import { signFirefox } from "./amo";
 import { testZip } from "./test-zip";
 
-const ADDON = "signalement@libre-ai.invalid";
+const ADDON = "issue-reporting@libre-ai";
 const manifest = (extra: object = {}) =>
   JSON.stringify({
     version: "0.1.0",
@@ -16,7 +16,7 @@ const signed = testZip([
   ["background.js", "1;"],
   ["META-INF/mozilla.rsa", "s"],
 ]);
-const FILE_URL = "https://addons.mozilla.org/firefox/downloads/file/1/signalement-0.1.0.xpi";
+const FILE_URL = "https://addons.mozilla.org/firefox/downloads/file/1/issue-reporting-0.1.0.xpi";
 
 interface World {
   addon: boolean;

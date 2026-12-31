@@ -1,8 +1,8 @@
-# Politique de confidentialité de l'extension Signalement
+# Politique de confidentialité de l'extension Issue Reporting
 
-**L'extension Signalement n'envoie rien : elle ne transmet vos données ni à ses auteurs ni à un tiers.**
+**L'extension Issue Reporting n'envoie rien : elle ne transmet vos données ni à ses auteurs ni à un tiers.**
 
-[English version below](#privacy-policy-of-the-signalement-extension).
+[English version below](#privacy-policy-of-the-issue-reporting-extension).
 
 ## Votre accord
 
@@ -81,9 +81,9 @@ Faille de sécurité :
 
 ---
 
-# Privacy policy of the Signalement extension
+# Privacy policy of the Issue Reporting extension
 
-**The Signalement extension sends nothing: it transmits your data neither to its authors nor to any third
+**The Issue Reporting extension sends nothing: it transmits your data neither to its authors nor to any third
 party.**
 
 ## Your agreement

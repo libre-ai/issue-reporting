@@ -4,7 +4,7 @@ export const popupRdp = (expression: string) => `
 // Run only AFTER native action popup is open on the unchanged synthetic tab.
 const done = arguments[arguments.length - 1];
 (async () => {
-  const addonId = 'signalement@libre-ai.invalid';
+  const addonId = 'issue-reporting@libre-ai';
   const popupBrowser = document.querySelector('browser[webextension-view-type="popup"]');
   if (!popupBrowser || popupBrowser.closest('panel')?.state !== 'open') throw new Error('Popup not open');
   const expectedURL = popupBrowser.currentURI.spec;

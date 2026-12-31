@@ -89,7 +89,7 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
     process.env[browser === "chrome" ? "CHROME_BINARY" : "FIREFOX_BINARY"] ??
       DEFAULT_BINARIES[browser],
   );
-  const zip = join(packages as string, `signalement-${browser}-${version}.zip`);
+  const zip = join(packages as string, `issue-reporting-${browser}-${version}.zip`);
   const report = {
     browser,
     binary,
@@ -304,7 +304,7 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
   };
   async function draftsStored(): Promise<boolean> {
     await driver.popupEvaluate(
-      "(document.body.dataset.drafts = '', indexedDB.databases().then(all => { document.body.dataset.drafts = String(all.some(d => d.name === 'signalement-encrypted-drafts')) }), true)",
+      "(document.body.dataset.drafts = '', indexedDB.databases().then(all => { document.body.dataset.drafts = String(all.some(d => d.name === 'issue-reporting-encrypted-drafts')) }), true)",
     );
     let found = "";
     await waitFor(
@@ -381,7 +381,7 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
     await status("identiques");
     // Nothing else is clicked: the screenshot of this step shows the refusal itself.
     const stored = await value<boolean>(
-      "new Promise((done,fail)=>{const open=indexedDB.open('signalement-encrypted-drafts',1);open.onerror=()=>fail(open.error);open.onsuccess=()=>{const get=open.result.transaction('vault','readonly').objectStore('vault').get('encrypted');get.onsuccess=()=>{open.result.close();done(get.result!==undefined)}}})",
+      "new Promise((done,fail)=>{const open=indexedDB.open('issue-reporting-encrypted-drafts',1);open.onerror=()=>fail(open.error);open.onsuccess=()=>{const get=open.result.transaction('vault','readonly').objectStore('vault').get('encrypted');get.onsuccess=()=>{open.result.close();done(get.result!==undefined)}}})",
     );
     if (stored) throw new Error("A vault was written");
     return "two different entries are refused and nothing is stored";
@@ -429,16 +429,16 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
     await status("Téléchargement");
     const downloads = join(work, `${driver.browser}-downloads`);
     await waitFor(
-      async () => (await readdir(downloads)).includes("signalement-dossier.zip"),
+      async () => (await readdir(downloads)).includes("issue-reporting-dossier.zip"),
       "download",
     );
     const bytes = new Uint8Array(
-      await Bun.file(join(downloads, "signalement-dossier.zip")).arrayBuffer(),
+      await Bun.file(join(downloads, "issue-reporting-dossier.zip")).arrayBuffer(),
     );
     const verify = Bun.spawnSync([
       process.execPath,
       join(root, "tools/contracts/verify-export.ts"),
-      join(downloads, "signalement-dossier.zip"),
+      join(downloads, "issue-reporting-dossier.zip"),
     ]);
     if (verify.exitCode !== 0) throw new Error(`Verifier rejected: ${verify.stdout}`);
     const files = readZip(bytes);
@@ -446,7 +446,7 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
     if (!readme.includes("l'extension n'envoie rien"))
       throw new Error("The archive does not say that nothing was sent");
     Object.assign(report, { export: { files: files.map((f) => f.path), verifier: "valid" } });
-    return `signalement-dossier.zip verified: ${files.map((f) => f.path).join(", ")}`;
+    return `issue-reporting-dossier.zip verified: ${files.map((f) => f.path).join(", ")}`;
   });
   await step("lock-erases-and-leaves-without-asking", async () => {
     await press("lock");
