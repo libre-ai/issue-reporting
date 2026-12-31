@@ -21,7 +21,8 @@ jobs:
     name: Publish extension packages
     # One publication at a time: two runs cannot both pass the existence check.
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    # The reviewers of addons.mozilla.org rebuild on Ubuntu 24.04: publish from the same system.
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -37,6 +38,8 @@ jobs:
           docker cp "$container:/usr/local/bin/bun" "$RUNNER_TEMP/bun/bun"
           docker rm "$container" >/dev/null
           echo "$RUNNER_TEMP/bun" >> "$GITHUB_PATH"
+      - name: Install the icon renderer
+        run: sudo apt-get update -q && sudo apt-get install -q -y librsvg2-bin
       - run: bun install --frozen-lockfile
       - name: Refuse before building if this version cannot be published
         env:
@@ -60,4 +63,15 @@ jobs:
           set -euo pipefail
           gh release create "v$VERSION" dist/packages/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Signalement $VERSION" --notes-file "docs/releases/$VERSION.md"
+            --title "issue-reporting $VERSION" --notes-file "docs/releases/$VERSION.md"
+
+  # Inactive, and says so, until the store secrets are set.
+  stores:
+    name: Browser stores
+    needs: publish
+    permissions:
+      contents: read
+    uses: ./.github/workflows/stores.yml
+    with:
+      version: ${{ inputs.version }}
+    secrets: inherit

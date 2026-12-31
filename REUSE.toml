@@ -1,5 +1,5 @@
 version = 1
-SPDX-PackageName = "signalement"
+SPDX-PackageName = "issue-reporting"
 SPDX-PackageSupplier = "Libre AI <https://github.com/libre-ai>"
 SPDX-PackageDownloadLocation = "https://github.com/libre-ai/issue-reporting"
 

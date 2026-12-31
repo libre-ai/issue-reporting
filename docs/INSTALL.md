@@ -1,9 +1,9 @@
-# Installer Signalement 0.1.0
+# Installer Issue Reporting 0.1.0
 
 <!-- unpublished:start -->
 > **Aucune version n'est encore publiée : le téléchargement décrit plus bas n'existe pas.**
-> Construisez les paquets vous-même avec [git](https://git-scm.com) et [Bun](https://bun.sh) 1.4 ou
-> plus :
+> Construisez les paquets vous-même avec [git](https://git-scm.com), [Bun](https://bun.sh) 1.4 ou
+> plus et `rsvg-convert` (paquet `librsvg` ou `librsvg2-bin`, qui dessine les icônes) :
 >
 > ```sh
 > git clone https://github.com/libre-ai/issue-reporting.git
@@ -21,7 +21,27 @@
 Pour une personne qui veut décrire un problème constaté sur une page web, avec une capture dont
 elle a masqué les zones sensibles, et remettre elle-même le fichier obtenu à qui de droit.
 
-C'est une version expérimentale, installée à la main : elle n'est dans aucun magasin d'extensions.
+C'est une version expérimentale.
+
+## Deux façons d'installer, selon ce qui existe
+
+| Voie | État aujourd'hui |
+| --- | --- |
+| depuis le magasin de votre navigateur (Chrome Web Store, addons.mozilla.org) | **pas encore disponible** : rien n'y a été soumis |
+| à la main, à partir d'un fichier | c'est la seule voie, décrite plus bas |
+
+Tant que cette page ne donne pas de lien vers une fiche, l'extension n'est dans aucun magasin : un module
+portant le même nom n'est pas celui-ci.
+
+### Depuis le magasin de votre navigateur — pas encore disponible
+
+Quand les fiches existeront, leurs liens seront ici. L'installation se fera alors par « Ajouter à Chrome »
+ou « Ajouter à Firefox », sans mode développeur, l'extension restera après un redémarrage, et les versions
+suivantes arriveront toutes seules. Rien de cela n'a été essayé.
+
+Si vous avez d'abord installé à la main : **exportez ce que vous voulez garder avant de changer**. La
+version du magasin Chrome est pour le navigateur une autre extension et ne voit pas vos brouillons ; pour
+Firefox, leur conservation n'a pas été essayée.
 
 | Navigateur | État |
 | --- | --- |
@@ -34,7 +54,7 @@ Windows et macOS n'ont pas été essayés.
 ## Ce qui a été essayé, et ce que cela ne prouve pas
 
 Un parcours automatisé est joué dans Chrome et Firefox sous Linux (capture, masquage, brouillon,
-export, retrait). **Il n'installe pas l'extension par les écrans du navigateur décrits ici : le
+archive, ouverture par la page autonome, retrait). **Il n'installe pas l'extension par les écrans du navigateur décrits ici : le
 protocole d'automatisation le fait à la place.** Il ne prouve donc pas que vous réussirez à
 l'installer en suivant cette page. Seule une personne qui le fait peut le prouver, et aucune personne
 extérieure au projet ne l'a encore fait.
@@ -45,11 +65,11 @@ extérieure au projet ne l'a encore fait.
 - enregistre une vidéo de la source que vous choisissez, sans le son par défaut ;
 - permet de masquer, recadrer et encadrer avant tout export ;
 - garde des brouillons chiffrés par votre phrase secrète, 24 heures ou 7 jours ;
-- produit un fichier `signalement-dossier.zip` après que vous l'avez relu et approuvé.
+- produit une archive chiffrée, `issue-reporting-dossier.enc`, après que vous l'avez relue et approuvée.
 
 ## Ce qu'elle ne fait pas
 
-- elle n'envoie rien : ni serveur, ni ticket, ni synchronisation. Vous transmettez le fichier vous-même ;
+- elle n'envoie rien : ni serveur, ni ticket, ni synchronisation. Vous transmettez le fichier et sa phrase vous-même ;
 - elle ne collecte ni journal réseau, ni contenu de requête, ni cookie ;
 - elle ne repère pas les données sensibles à votre place : la capture montre tout ce qui était visible ;
 - elle ne reproduit pas le problème et ne valide aucun correctif.
@@ -57,13 +77,13 @@ extérieure au projet ne l'a encore fait.
 **Ne signalez jamais ici une vulnérabilité, un secret exposé ou un détail d'exploitation.** Utilisez le
 [signalement privé](https://github.com/libre-ai/issue-reporting/security/advisories/new).
 
-## Télécharger
+## Installer à la main : télécharger
 
 Ouvrez la [page de la version 0.1.0](https://github.com/libre-ai/issue-reporting/releases/tag/v0.1.0)
 et prenez le fichier de votre navigateur, sous « Assets » :
 
-- `signalement-chrome-0.1.0.zip`
-- `signalement-firefox-0.1.0.zip`
+- `issue-reporting-chrome-0.1.0.zip`
+- `issue-reporting-firefox-0.1.0.zip`
 
 Pour vérifier le fichier (facultatif, Linux), téléchargez aussi `SHA256SUMS` dans le même dossier puis :
 
@@ -81,14 +101,14 @@ n'est pas signée ; qui pourrait remplacer l'un pourrait remplacer l'autre.
 
 ## Installer dans Chrome
 
-1. Décompressez `signalement-chrome-0.1.0.zip` dans un dossier que vous **garderez** : Chrome lit
+1. Décompressez `issue-reporting-chrome-0.1.0.zip` dans un dossier que vous **garderez** : Chrome lit
    l'extension dans ce dossier à chaque démarrage.
 2. Tapez `chrome://extensions` dans la barre d'adresse.
 3. Activez **Mode développeur**, en haut à droite.
 4. Cliquez **Charger l'extension non empaquetée** et choisissez le dossier décompressé (celui qui
    contient `manifest.json`).
-5. Une carte « Signalement — capture locale relue 0.1.0 » apparaît, et une icône **S** dans la barre
-   d'outils. Sinon, ouvrez l'icône en forme de pièce de puzzle.
+5. Une carte « Issue Reporting — capture locale relue 0.1.0 » apparaît, et l'icône d’Issue Reporting (un cadre
+   blanc sur fond bleu) dans la barre d'outils. Sinon, ouvrez l'icône en forme de pièce de puzzle.
 
 L'extension reste après un redémarrage. Ne déplacez pas et ne renommez pas le dossier : l'extension
 cesserait de fonctionner, et la recharger d'ailleurs ne retrouverait pas vos brouillons.
@@ -101,10 +121,10 @@ Elle se charge donc comme module **temporaire**. Ne décompressez pas le fichier
 
 1. Tapez `about:debugging#/runtime/this-firefox` dans la barre d'adresse.
 2. Cliquez **Charger un module complémentaire temporaire…** et choisissez
-   `signalement-firefox-0.1.0.zip`.
-3. « Signalement — capture locale relue » apparaît sous « Extensions temporaires ».
+   `issue-reporting-firefox-0.1.0.zip`.
+3. « Issue Reporting — capture locale relue » apparaît sous « Extensions temporaires ».
 4. Sur une page web, ouvrez l'icône en forme de pièce de puzzle, puis cliquez
-   « Signalement ». Firefox écrit « Permission requise pour lire et modifier des données » : le clic
+   « Issue Reporting ». Firefox écrit « Permission requise pour lire et modifier des données » : le clic
    accorde l'accès à l'onglet en cours, pour cette fois.
 
 **À chaque redémarrage de Firefox, l'extension disparaît.** Refaites les étapes 1 et 2 avec le même
@@ -115,7 +135,8 @@ fichier. Vos brouillons sont retrouvés. Si au contraire vous cliquez **Supprime
 
 1. Ouvrez la page qui pose problème (une adresse `http` ou `https` ; les pages internes du
    navigateur sont refusées).
-2. Cliquez l'icône Signalement, puis **Capturer la zone visible**. Un onglet « revue locale »
+2. Cliquez l'icône Issue Reporting. La première fois, lisez ce que l'extension traite et cliquez
+   **J'accepte ce traitement** ; sans cela rien n'est capturé. Puis **Capturer la zone visible**. Un onglet « revue locale »
    s'ouvre avec votre capture. Elle n'est qu'en mémoire : si vous fermez ou rechargez cet onglet
    sans avoir enregistré de brouillon, elle est perdue. Le navigateur demande alors confirmation.
    Tant que vous n'avez ni cliqué ni tapé dans l'onglet, les navigateurs ne posent pas cette
@@ -133,13 +154,15 @@ fichier. Vos brouillons sont retrouvés. Si au contraire vous cliquez **Supprime
    oubliée.
 6. Cliquez **Préparer la revue exacte**. Relisez le texte et l'image affichés : c'est exactement ce
    que contiendra le fichier.
-7. Cochez « J'ai relu les textes et chaque pixel du média… », puis **Approuver et télécharger
-   l'export**. `signalement-dossier.zip` arrive dans votre dossier de téléchargements. Son fichier
-   `README.md` dit ce que contient l'archive. L'extension ne l'envoie à personne : vous la remettez à
-   qui vous voulez. Télécharger l'export n'enregistre pas de brouillon : fermer l'onglet demande
+7. Cochez « J'ai relu les textes et chaque pixel du média… ». Saisissez **deux fois** une phrase secrète
+   pour l'archive (12 caractères au moins, différente de celle de vos brouillons), puis **Approuver et
+   télécharger l'archive chiffrée**. `issue-reporting-dossier.enc` arrive dans votre dossier de
+   téléchargements. L'extension ne l'envoie à personne : vous remettez le fichier à qui vous voulez, et la
+   phrase **à part**, par un autre moyen (au téléphone si le fichier part par courriel). Une phrase oubliée
+   rend l'archive illisible. Télécharger l'archive n'enregistre pas de brouillon : fermer l'onglet demande
    encore confirmation.
 
-Pour reprendre un brouillon : icône Signalement, **Créer ou reprendre un brouillon**, phrase,
+Pour reprendre un brouillon : icône Issue Reporting, **Créer ou reprendre un brouillon**, phrase,
 **Déverrouiller**, **Reprendre le brouillon**.
 
 Pour une vidéo : **Choisir une source et enregistrer**, choisissez la source dans la fenêtre du
@@ -147,20 +170,41 @@ navigateur, **Arrêter**. Glissez sur la vidéo (au-dessus des commandes de lect
 zone, ajoutez-la comme masque, **Réencoder et assainir la vidéo**, lisez-la jusqu'au bout sans sauter,
 puis cochez la relecture. Un masque vidéo reste à la même place pendant toute la durée.
 
+## Ouvrir une archive reçue
+
+Il n'y a rien à installer. La page [`issue-reporting-open.html`](issue-reporting-open.html) déchiffre
+l'archive dans votre navigateur et n'envoie rien.
+
+1. Enregistrez la page sur votre ordinateur : sur la page de la version, sous « Assets », ou dans le
+   dépôt avec le bouton de téléchargement du fichier brut.
+2. Ouvrez-la (double-clic).
+3. Choisissez le fichier `.enc` reçu, saisissez la phrase transmise à part, **Ouvrir**.
+
+La page affiche le texte, les images et les vidéos sans rien écrire sur votre disque. **Enregistrer le ZIP
+en clair** écrit le contenu non chiffré : ne le faites que si vous en avez besoin, puis supprimez-le.
+
+N'ouvrez pas une page « de déchiffrement » jointe à un message : prenez celle du projet. Essayé sous Linux
+avec Chrome 159 et Firefox 162.
+
 ## Où sont vos données
 
 - Brouillons : dans le stockage du profil de votre navigateur, chiffrés. Ils ne quittent pas
   l'ordinateur. Ils expirent après 24 heures ou 7 jours ; un brouillon expiré est effacé au
   déverrouillage suivant.
-- Export : dans votre dossier de téléchargements, **non chiffré**. Toute personne qui a le fichier
-  le lit. Supprimez-le après l'avoir transmis.
+- Archive exportée : dans votre dossier de téléchargements, chiffrée. Qui a le fichier **et** la phrase
+  le lit. La résistance dépend de la phrase : une phrase courte ou courante se devine.
 - Rien d'autre : l'extension n'a pas le droit d'ouvrir de connexion réseau.
+
+## Retirer votre accord
+
+Icône Issue Reporting, **Retirer mon accord**, puis **Supprimer les brouillons et retirer**. Les brouillons
+sont supprimés et les onglets de revue ouverts effacés ; les fichiers déjà téléchargés restent.
 
 ## Désinstaller
 
 Désinstaller efface les brouillons. Les fichiers déjà téléchargés restent.
 
-- Chrome : `chrome://extensions`, **Supprimer** sur la carte Signalement, confirmez, puis supprimez
+- Chrome : `chrome://extensions`, **Supprimer** sur la carte Issue Reporting, confirmez, puis supprimez
   le dossier décompressé.
 - Firefox : `about:debugging#/runtime/this-firefox`, **Supprimer**. Redémarrer Firefox retire aussi
   l'extension, mais laisse les brouillons dans le profil : pour les effacer, supprimez-les depuis

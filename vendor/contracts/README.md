@@ -1,6 +1,6 @@
 # Contracts
 
-These files are the authority for the local export format `signalement-local-export-v1`.
+These files are the authority for the local export format `issue-reporting-local-export-v1`.
 There is no other copy.
 
 - `contracts/`: JSON schema, semantics and synthetic fixtures.

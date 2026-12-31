@@ -1,4 +1,6 @@
+import { openArchive } from "../../packages/domain/sealed.ts";
 import { readZip } from "../../packages/domain/zip.ts";
+import { grantConsent } from "./consent.ts";
 
 // Synthetic isolated-browser acceptance. Never injected into a production extension.
 const checks: string[] = [];
@@ -55,7 +57,9 @@ async function run() {
     configurable: true,
   });
   history.replaceState(null, "", `${location.pathname}#synthetic-nonce`);
+  await grantConsent();
   await import("./editor.ts");
+  await waitFor(() => document.getElementById("workspace")?.hidden === false);
   click("prepare");
   await waitFor(
     () =>
@@ -162,9 +166,18 @@ async function run() {
   );
   assert(downloads.length === 0, "export-refused-without-approval");
   field("approved").checked = true;
+  set("archive-passphrase", "synthetic archive passphrase");
+  set("archive-passphrase-confirm", "synthetic archive passphrase!");
+  click("export");
+  await waitFor(
+    () => document.getElementById("status")?.textContent?.includes("identiques") === true,
+  );
+  assert(downloads.length === 0, "export-refused-on-passphrase-mismatch");
+  set("archive-passphrase-confirm", "synthetic archive passphrase");
   click("export");
   await waitFor(() => downloads.length === 1);
-  const zipBytes = new Uint8Array(await (await fetch(downloads[0] ?? "")).arrayBuffer());
+  const sealed = new Uint8Array(await (await fetch(downloads[0] ?? "")).arrayBuffer());
+  const zipBytes = await openArchive(sealed, "synthetic archive passphrase");
   const files = readZip(zipBytes);
   const text = new TextDecoder();
   assert(
@@ -275,11 +288,12 @@ async function run() {
   );
   const previousDownloads = downloads.length;
   field("approved").checked = true;
+  set("archive-passphrase", "synthetic archive passphrase");
+  set("archive-passphrase-confirm", "synthetic archive passphrase");
   click("export");
   await waitFor(() => downloads.length === previousDownloads + 1);
-  const videoZip = readZip(
-    new Uint8Array(await (await fetch(downloads.at(-1) ?? "")).arrayBuffer()),
-  );
+  const sealedVideo = new Uint8Array(await (await fetch(downloads.at(-1) ?? "")).arrayBuffer());
+  const videoZip = readZip(await openArchive(sealedVideo, "synthetic archive passphrase"));
   const exportedVideo = videoZip.find((file) => file.path.endsWith(".webm"))?.bytes;
   assert(
     exportedVideo !== undefined &&

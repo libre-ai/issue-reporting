@@ -1,12 +1,12 @@
-# Signalement local export v1 — semantics
+# Issue Reporting local export v1 — semantics
 
 Status: locked. Schema:
-`contracts/schemas/signalement-local-export.v1.schema.json`. Authority-fixture
-verifier: `tools/quality/signalement-local-export-v1.ts`.
+`contracts/schemas/issue-reporting-local-export.v1.schema.json`. Authority-fixture
+verifier: `tools/quality/issue-reporting-local-export-v1.ts`.
 
 ## Scope and trust
 
-The dossier is portable independently of any Signalement service. The only target
+The dossier is portable independently of any Issue Reporting service. The only target
 is `local-export`; it grants no upload, publication, scenario execution or remote
 access permission. There are no credentials, cookies, headers, raw network
 requests/responses, hidden transcripts or private capture source bytes/hashes in

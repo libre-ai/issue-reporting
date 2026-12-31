@@ -100,7 +100,7 @@ function filtered(
     parse(data).flatMap((e) => (keep.has(e.id) ? [encoded(e)] : drop.has(e.id) ? [] : fail())),
   );
 }
-const software = new TextEncoder().encode("signalement");
+const software = new TextEncoder().encode("issue-reporting");
 function info(data: Uint8Array<ArrayBuffer>) {
   const clean = filtered(
     data,

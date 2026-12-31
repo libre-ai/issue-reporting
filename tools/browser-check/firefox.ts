@@ -4,10 +4,11 @@ import { join, resolve } from "node:path";
 
 import { readZip } from "../../packages/domain/zip";
 import { recipeEvidence, snapshotBuild } from "./evidence";
+import { FILL_ARCHIVE_PHRASE, openDownload } from "./open-download";
 import { popupRdpScript } from "./popup-rdp";
 
 const root = resolve(import.meta.dir, "../..");
-const temporary = await mkdtemp(join(tmpdir(), "signalement-firefox-qualification-"));
+const temporary = await mkdtemp(join(tmpdir(), "issue-reporting-firefox-qualification-"));
 const output = join(root, "test-results/browser-check/firefox", crypto.randomUUID());
 await mkdir(output, { recursive: true });
 const fixture = Bun.serve({
@@ -112,7 +113,7 @@ async function editorRdp(expression: string): Promise<unknown> {
       script: `
         const done = arguments[arguments.length - 1];
         (async () => {
-          const addonId = 'signalement@libre-ai.invalid';
+          const addonId = 'issue-reporting@libre-ai';
           const { require } = ChromeUtils.importESModule('resource://devtools/shared/loader/Loader.sys.mjs');
           const { CommandsFactory } = require('resource://devtools/shared/commands/commands-factory.js');
           const commands = await CommandsFactory.forAddon(addonId);
@@ -206,7 +207,7 @@ try {
     path: join(temporary, "unpacked"),
     temporary: true,
   });
-  if (addon !== "signalement@libre-ai.invalid") throw new Error("Unexpected installed addon");
+  if (addon !== "issue-reporting@libre-ai") throw new Error("Unexpected installed addon");
   steps.push("extension-installed");
   await command("/url", { url: `http://127.0.0.1:${fixture.port}/` });
   await waitFor(
@@ -217,17 +218,17 @@ try {
   await evaluate("document.title = 'Signalement qualification temporary fixture';");
   await command("/moz/context", { context: "chrome" });
   evidence.chromeUi = await evaluate(
-    "return Array.from(document.querySelectorAll('toolbarbutton')).filter(n=>n.id.includes('signalement')||n.getAttribute('label')?.includes('Signalement')).map(n=>({id:n.id,label:n.getAttribute('label')}));",
+    "return Array.from(document.querySelectorAll('toolbarbutton')).filter(n=>n.id.includes('issue-reporting')||n.getAttribute('label')?.includes('Issue Reporting')).map(n=>({id:n.id,label:n.getAttribute('label')}));",
   );
   await evaluate("document.getElementById('unified-extensions-button').click();");
   await waitFor(
     async () =>
       (await evaluate(
-        "return !!document.querySelector('[data-extensionid=\"signalement@libre-ai.invalid\"]');",
+        "return !!document.querySelector('[data-extensionid=\"issue-reporting@libre-ai\"]');",
       )) === true,
   );
   await evaluate(
-    "document.querySelector('[data-extensionid=\"signalement@libre-ai.invalid\"] .unified-extensions-item-action-button').click();",
+    "document.querySelector('[data-extensionid=\"issue-reporting@libre-ai\"] .unified-extensions-item-action-button').click();",
   );
   await waitFor(
     async () =>
@@ -346,10 +347,12 @@ try {
     return typeof reviewedHash === "string" && reviewedHash.length === 64;
   });
   await evaluate("document.getElementById('approved').checked=true;");
+  await evaluate(`${FILL_ARCHIVE_PHRASE};`);
   await click("export");
   await status("Téléchargement");
-  await waitFor(async () => (await readdir(output)).includes("signalement-dossier.zip"));
-  const exportPath = join(output, "signalement-dossier.zip");
+  await waitFor(async () => (await readdir(output)).includes("issue-reporting-dossier.enc"));
+  const exportPath = join(output, "issue-reporting-dossier.zip");
+  await openDownload(join(output, "issue-reporting-dossier.enc"), exportPath);
   const verification = Bun.spawn(
     [process.execPath, join(root, "tools/contracts/verify-export.ts"), exportPath],
     { stdout: "pipe", stderr: "pipe" },

@@ -7,7 +7,8 @@ No ticketing destination, server upload or reproduction worker is implemented he
 
 ## Build and inspect
 
-Use the repository's pinned Bun toolchain:
+Use the repository's pinned Bun toolchain. The build renders the icons with `rsvg-convert` (package
+`librsvg` or `librsvg2-bin`):
 
 ```sh
 bun install --frozen-lockfile
@@ -40,9 +41,10 @@ that its complete capture, recording or storage workflow works.
    Lock clears the editor and stops active capture, sanitation and playback.
 6. Prepare the export, read its Markdown, manifest and derivative previews, then
    explicitly approve that snapshot. Re-preparing or editing requires a new approval.
-   The ZIP contains no quarantined original.
+   The ZIP, encrypted before it is downloaded, contains no quarantined original.
 
-Verify the actual downloaded ZIP independently:
+The download is encrypted. Open it with `docs/issue-reporting-open.html`, save the ZIP, then verify it
+independently:
 
 ```sh
 bun tools/contracts/verify-export.ts /path/to/synthetic-dossier.zip
@@ -80,11 +82,11 @@ it does not activate the extension or change Safari security preferences:
 
 ```sh
 xcrun safari-web-extension-converter dist/extensions/safari \
-  --project-location dist/safari-native --app-name Signalement \
-  --bundle-identifier fr.libre-ai.Signalement --macos-only \
+  --project-location dist/safari-native --app-name IssueReporting \
+  --bundle-identifier fr.libre-ai.IssueReporting --macos-only \
   --copy-resources --no-open --no-prompt
-xcodebuild -project dist/safari-native/Signalement/Signalement.xcodeproj \
-  -scheme Signalement -configuration Debug \
+xcodebuild -project dist/safari-native/IssueReporting/IssueReporting.xcodeproj \
+  -scheme IssueReporting -configuration Debug \
   -derivedDataPath dist/safari-derived CODE_SIGNING_ALLOWED=NO build
 ```
 

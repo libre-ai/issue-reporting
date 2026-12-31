@@ -1,3 +1,5 @@
+import { deriveKey, PASSPHRASE, SEALING } from "./passphrase.ts";
+
 export const LIMITS = {
   screenshot: 16 * 1024 ** 2,
   video: 64 * 1024 ** 2,
@@ -147,7 +149,7 @@ function validate(draft: Draft) {
   if (size > LIMITS.draft) throw new Error("Draft quota");
 }
 function aad(revision: number) {
-  return encoder.encode(`signalement-internal-vault-v1:${revision}`);
+  return encoder.encode(`issue-reporting-internal-vault-v1:${revision}`);
 }
 function clearDrafts(drafts: Draft[]): void {
   for (const draft of drafts) {
@@ -176,27 +178,14 @@ export class DraftVault {
   async unlock(passphrase: string, confirmation?: string): Promise<void> {
     this.lock();
     const epoch = this.#epoch;
-    if (passphrase.length < 12 || passphrase.length > 1024)
+    if (passphrase.length < PASSPHRASE.min || passphrase.length > PASSPHRASE.max)
       throw new Error("Passphrase must contain 12–1024 characters");
     const record = await this.store.read();
     if (record && (record.salt.length !== 16 || record.ciphertext.length > LIMITS.total))
       throw new Error("Corrupt");
     if (!record && confirmation !== passphrase) throw new Error("Confirmation differs");
-    const salt = record?.salt ?? crypto.getRandomValues(new Uint8Array(16));
-    const material = encoder.encode(passphrase);
-    let base: CryptoKey;
-    try {
-      base = await crypto.subtle.importKey("raw", material, "PBKDF2", false, ["deriveKey"]);
-    } finally {
-      material.fill(0);
-    }
-    const key = await crypto.subtle.deriveKey(
-      { name: "PBKDF2", salt, iterations: 600_000, hash: "SHA-256" },
-      base,
-      { name: "AES-GCM", length: 256 },
-      false,
-      ["encrypt", "decrypt"],
-    );
+    const salt = record?.salt ?? crypto.getRandomValues(new Uint8Array(SEALING.saltBytes));
+    const key = await deriveKey(passphrase, salt);
     if (record) clearDrafts(await this.decrypt(record, key, salt));
     if (epoch !== this.#epoch) throw new Error("Locked");
     this.#key = key;
@@ -251,7 +240,7 @@ export class DraftVault {
   }
   private async write(state: Awaited<ReturnType<DraftVault["read"]>>, drafts: SavedDraft[]) {
     const revision = (state.envelope?.revision ?? 0) + 1;
-    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const iv = crypto.getRandomValues(new Uint8Array(SEALING.ivBytes));
     const plaintext = encode(drafts);
     let ciphertext: Uint8Array<ArrayBuffer>;
     try {

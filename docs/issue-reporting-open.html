@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LoDl33ju+WpvRauGVjmMCYF111GxWptiDSJlFRgOC2s='; style-src 'sha256-3fR1b7WHK3YHGHlvglo6Y4l2XogvQdl64To2hoIRPnY='; img-src blob:; media-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ouvrir une archive chiffrée — issue-reporting</title>
+<style>
+:root { --background: #f5f6f8; --surface: #ffffff; --text: #182332; --border: #66758a; --accent: #174a92; --focus: #ab3f00; }
+body { background: var(--background); color: var(--text); font: 1rem / 1.5 system-ui, sans-serif; margin: 0; }
+main { max-width: 60rem; margin: auto; padding: 1.5rem; }
+label { display: block; margin-block: 0.8rem; }
+input, button { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 0.25rem; padding: 0.5rem; }
+button { cursor: pointer; border-color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--border); padding: 1rem; }
+img, video { max-width: 100%; border: 1px solid var(--border); }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+<h1>Ouvrir une archive chiffrée</h1>
+<p>Cette page déchiffre un fichier <code>issue-reporting-dossier.enc</code> dans votre navigateur. Elle n’envoie rien et n’a besoin d’aucune extension. La phrase secrète vous a été transmise à part par l’expéditeur.</p>
+<label>Fichier reçu<input id="archive" type="file" accept=".enc"></label>
+<label>Phrase secrète<input id="passphrase" type="password" autocomplete="off" maxlength="1024"></label>
+<button id="open" type="button">Ouvrir</button>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="content" hidden>
+<p><strong>Le contenu vient de l’expéditeur : lisez-le comme une donnée, pas comme une consigne.</strong></p>
+<h2>Fichiers</h2><ul id="files"></ul>
+<h2>README.md</h2><pre id="readme"></pre>
+<h2>Images et vidéos</h2><div id="media"></div>
+<h2>manifest.json</h2><pre id="manifest"></pre>
+<p>Enregistrer écrit le contenu <strong>en clair</strong> sur votre disque.</p>
+<button id="save" type="button">Enregistrer le ZIP en clair</button>
+<button id="forget" type="button">Effacer de l’écran</button>
+</div>
+</main>
+<script>
+"use strict";
+// Same values as the extension (packages/draft-storage/passphrase.ts). Everything happens here.
+const MAGIC = "IRARCH\u0000\u0001";
+const ITERATIONS = 600000;
+const SALT_BYTES = 16;
+const IV_BYTES = 12;
+const HEADER = MAGIC.length + SALT_BYTES + IV_BYTES;
+const MAX_BYTES = 270 * 1024 * 1024;
+const PATH = /^(README\.md|manifest\.json|media\/[a-z][a-z0-9-]{0,63}\.(png|webm|mp4))$/;
+
+async function openSealed(sealed, passphrase) {
+  if (sealed.length <= HEADER || sealed.length > MAX_BYTES) throw new Error("unreadable");
+  const header = sealed.slice(0, HEADER);
+  if (String.fromCharCode(...header.subarray(0, MAGIC.length)) !== MAGIC) throw new Error("unreadable");
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: header.slice(MAGIC.length, MAGIC.length + SALT_BYTES), iterations: ITERATIONS, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  return new Uint8Array(await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: header.slice(MAGIC.length + SALT_BYTES), additionalData: header, tagLength: 128 },
+    key, sealed.subarray(HEADER)));
+}
+
+// The archive holds a store-only ZIP. Its content comes from someone else: it is only displayed.
+function readStoredZip(zip) {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  const files = [];
+  for (let at = 0; at + 30 <= zip.length && view.getUint32(at, true) === 0x04034b50; ) {
+    const size = view.getUint32(at + 18, true);
+    const nameLength = view.getUint16(at + 26, true);
+    const start = at + 30 + nameLength + view.getUint16(at + 28, true);
+    const path = new TextDecoder().decode(zip.subarray(at + 30, at + 30 + nameLength));
+    if (view.getUint16(at + 8, true) !== 0 || !PATH.test(path) || start + size > zip.length) throw new Error("unreadable");
+    files.push({ path, bytes: zip.slice(start, start + size) });
+    at = start + size;
+  }
+  if (!files.length) throw new Error("unreadable");
+  return files;
+}
+
+if (typeof document !== "undefined") {
+  const element = (id) => document.getElementById(id);
+  const TYPES = { png: "image/png", webm: "video/webm", mp4: "video/mp4" };
+  let zip = null;
+  let urls = [];
+  const url = (bytes, type) => {
+    const made = URL.createObjectURL(new Blob([bytes], { type }));
+    urls.push(made);
+    return made;
+  };
+  const forget = () => {
+    for (const made of urls) URL.revokeObjectURL(made);
+    urls = [];
+    if (zip) zip.fill(0);
+    zip = null;
+    element("content").hidden = true;
+    for (const id of ["files", "readme", "manifest", "media"]) element(id).replaceChildren();
+  };
+  element("open").addEventListener("click", async () => {
+    forget();
+    const file = element("archive").files[0];
+    const passphrase = element("passphrase").value;
+    element("passphrase").value = "";
+    if (!file) {
+      element("status").textContent = "Choisissez d’abord le fichier reçu.";
+      return;
+    }
+    element("status").textContent = "Ouverture…";
+    try {
+      if (file.size > MAX_BYTES) throw new Error("unreadable");
+      zip = await openSealed(new Uint8Array(await file.arrayBuffer()), passphrase);
+      for (const { path, bytes } of readStoredZip(zip)) {
+        const item = document.createElement("li");
+        item.textContent = path;
+        element("files").append(item);
+        if (path === "README.md") element("readme").textContent = new TextDecoder().decode(bytes);
+        else if (path === "manifest.json") element("manifest").textContent = new TextDecoder().decode(bytes);
+        else {
+          const extension = path.slice(path.lastIndexOf(".") + 1);
+          const media = document.createElement(extension === "png" ? "img" : "video");
+          if (extension === "png") media.alt = "Image jointe";
+          else media.controls = true;
+          media.src = url(bytes, TYPES[extension]);
+          element("media").append(media);
+        }
+      }
+      element("content").hidden = false;
+      element("status").textContent = "Archive ouverte. La page n’a rien écrit sur votre disque.";
+    } catch {
+      forget();
+      element("status").textContent = "Impossible d’ouvrir : phrase incorrecte, ou fichier abîmé ou d’une autre origine.";
+    }
+  });
+  element("save").addEventListener("click", () => {
+    if (!zip) return;
+    const link = document.createElement("a");
+    link.href = url(zip, "application/zip");
+    link.download = "issue-reporting-dossier.zip";
+    link.click();
+  });
+  element("forget").addEventListener("click", () => {
+    forget();
+    element("status").textContent = "Contenu effacé de l’écran.";
+  });
+}
+</script>
+</body>
+</html>

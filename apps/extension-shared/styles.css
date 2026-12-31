@@ -19,6 +19,30 @@ main {
   margin: auto;
   padding: 2rem;
 }
+/* A popup takes the width of its content: give the text a readable line. */
+.popup {
+  width: 30rem;
+  line-height: 1.35;
+}
+/* The agreement must be read and answered without scrolling: a popup is 600 pixels high at most. */
+.popup h1,
+.popup h2 {
+  margin-block: 0 0.4rem;
+  line-height: 1.2;
+}
+.popup h1 {
+  font-size: 1.25rem;
+}
+.popup h2 {
+  font-size: 1.1rem;
+}
+.popup p,
+.popup ul {
+  margin-block: 0.4rem;
+}
+.popup main {
+  padding: 1rem;
+}
 section {
   background: var(--surface);
   border: 1px solid var(--border);

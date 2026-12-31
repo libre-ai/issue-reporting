@@ -1,5 +1,5 @@
 import { readZip } from "../../packages/domain/zip.ts";
-import { rawLocalExportFailures } from "../../vendor/contracts/tools/quality/signalement-local-export-v1.ts";
+import { rawLocalExportFailures } from "../../vendor/contracts/tools/quality/issue-reporting-local-export-v1.ts";
 
 /** Fresh consumer: no application draft/state, no network and no filesystem extraction. */
 export function verifyExport(bytes: Uint8Array<ArrayBuffer>): string[] {

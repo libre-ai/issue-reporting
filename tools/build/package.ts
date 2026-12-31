@@ -92,11 +92,16 @@ if (import.meta.main) {
         bytes: new Uint8Array(await Bun.file(join(directory, path)).arrayBuffer()),
       })),
     );
-    const name = `signalement-${browser}-${extensionManifest(browser).version}.zip`;
+    const name = `issue-reporting-${browser}-${extensionManifest(browser).version}.zip`;
     const bytes = packageZip(files);
     await Bun.write(join(output, name), bytes);
     packages.push({ path: name, bytes });
   }
+  // For whoever receives an archive: opens it without the extension.
+  const page = "issue-reporting-open.html";
+  const html = new Uint8Array(await Bun.file(join(root, "docs", page)).arrayBuffer());
+  await Bun.write(join(output, page), html);
+  packages.push({ path: page, bytes: html });
   const sums = checksumLines(packages);
   await Bun.write(join(output, "SHA256SUMS"), sums);
   process.stdout.write(sums);

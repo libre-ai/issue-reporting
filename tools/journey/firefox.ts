@@ -2,11 +2,11 @@
 import { mkdir, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
-import { popupRdpScript } from "../browser-check/popup-rdp";
+import { clickInPopup, popupRdp } from "../browser-check/popup-rdp";
 import { type Driver, type ExtensionRequest, waitFor } from "./driver";
 import { FIXTURE_ORIGIN } from "./proxy";
 
-const ADDON = "signalement@libre-ai.invalid";
+const ADDON = "issue-reporting@libre-ai";
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 
 export async function firefoxDriver(options: {
@@ -78,6 +78,8 @@ export async function firefoxDriver(options: {
             "network.proxy.allow_hijacking_localhost": true,
             // Automation turns close confirmations off; a person has them on.
             "dom.disable_beforeunload": false,
+            // So that the disk search sees what session restore keeps.
+            "browser.sessionstore.interval": 1000,
             "browser.download.folderList": 2,
             "browser.download.dir": downloads,
             "browser.helperApps.neverAsk.saveToDisk": "application/zip",
@@ -127,12 +129,25 @@ export async function firefoxDriver(options: {
     }
     return false;
   }
+  async function inPopup(expression: string): Promise<unknown> {
+    const reply = (await inChrome(() =>
+      command("POST", "/execute/async", { script: popupRdp(expression), args: [] }),
+    )) as { value?: unknown; error?: string };
+    if (reply.error) throw new Error(reply.error);
+    return reply.value;
+  }
   async function uuid(): Promise<string> {
     return (await inChrome(() =>
       script(
         `return JSON.parse(Services.prefs.getStringPref("extensions.webextensions.uuids"))[${JSON.stringify(ADDON)}];`,
       ),
     )) as string;
+  }
+
+  async function popupClick(id: string): Promise<void> {
+    // A click that closes the popup may destroy the channel before it answers.
+    await inPopup(clickInPopup(id)).catch(() => {});
+    await Bun.sleep(400);
   }
 
   return {
@@ -142,6 +157,16 @@ export async function firefoxDriver(options: {
     async install(packageZip) {
       const id = await command("POST", "/moz/addon/install", { path: packageZip, temporary: true });
       if (id !== ADDON) throw new Error(`Unexpected add-on ${String(id)}`);
+    },
+    async openPage(url) {
+      await command("POST", "/url", { url });
+    },
+    async chooseFile(id, path) {
+      const element = (await command("POST", "/element", {
+        using: "css selector",
+        value: `#${id}`,
+      })) as Record<string, string>;
+      await command("POST", `/element/${element[ELEMENT]}/value`, { text: path });
     },
     async openFixture() {
       fixture = (await handles())[0] ?? "";
@@ -167,13 +192,26 @@ export async function firefoxDriver(options: {
         );
       });
       await Bun.sleep(700);
+      // The popup shows nothing until the background says whether the person agreed.
+      await waitFor(
+        async () =>
+          (await inPopup(
+            "!document.getElementById('consent').hidden || !document.getElementById('actions').hidden",
+          )) === true,
+        "popup loaded",
+      );
     },
+    popupEvaluate: inPopup,
+    popupClick,
     editorIsOpen: async () => (await handles()).length > 1,
+    async selectReviewTab() {
+      const editor = (await handles()).filter((handle) => handle !== fixture).at(-1);
+      if (!editor) throw new Error("No review tab");
+      await command("POST", "/window", { handle: editor });
+    },
     async captureFromPopup() {
       const known = new Set(await handles());
-      await inChrome(() =>
-        command("POST", "/execute/async", { script: popupRdpScript, args: [] }).catch(() => {}),
-      );
+      await popupClick("capture");
       await waitFor(async () => (await handles()).some((h) => !known.has(h)), "review tab");
       const editor = (await handles()).find((handle) => !known.has(handle)) ?? "";
       await command("POST", "/window", { handle: editor });

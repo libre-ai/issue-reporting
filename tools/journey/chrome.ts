@@ -39,6 +39,8 @@ export async function chromeDriver(options: {
       "--no-first-run",
       "--no-default-browser-check",
       "--password-store=basic",
+      // Its bubble would cover the popup in the store screenshots.
+      "--disable-features=Translate",
       `--proxy-server=127.0.0.1:${options.proxyPort}`,
       "--proxy-bypass-list=<-loopback>",
       "--window-position=0,0",
@@ -163,6 +165,16 @@ export async function chromeDriver(options: {
     return false;
   }
 
+  async function popupClick(id: string): Promise<void> {
+    const at = (await evaluate(
+      `(()=>{const e=document.getElementById('${id}');e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`,
+      popup,
+    )) as { x: number; y: number };
+    // A click that closes the popup may find its target gone on release.
+    await mouse("mousePressed", at.x, at.y, popup);
+    await mouse("mouseReleased", at.x, at.y, popup, 0).catch(() => {});
+  }
+
   return {
     browser: "chrome",
     binary: options.binary,
@@ -173,6 +185,27 @@ export async function chromeDriver(options: {
       const unzip = Bun.spawnSync(["bsdtar", "-xf", packageZip, "-C", unpacked]);
       if (unzip.exitCode !== 0) throw new Error("Package did not unzip");
       extension = String((await cdp("Extensions.loadUnpacked", { path: unpacked })).id);
+    },
+    async openPage(url) {
+      const { targetId } = await cdp("Target.createTarget", { url });
+      tab = await sessionOf(String(targetId));
+      await cdp("Target.activateTarget", { targetId });
+      await waitFor(
+        async () =>
+          (await evaluate(
+            "location.href !== 'about:blank' && document.readyState === 'complete'",
+          )) === true,
+        "page loaded",
+      );
+    },
+    async chooseFile(id, path) {
+      const reply = await cdp(
+        "Runtime.evaluate",
+        { expression: `document.getElementById('${id}')` },
+        tab,
+      );
+      const { objectId } = reply.result as { objectId: string };
+      await cdp("DOM.setFileInputFiles", { files: [path], objectId }, tab);
     },
     async openFixture() {
       const { targetId } = await cdp("Target.createTarget", { url: `${FIXTURE_ORIGIN}/` });
@@ -203,21 +236,28 @@ export async function chromeDriver(options: {
         return id !== "";
       }, "popup");
       popup = await sessionOf(id);
+      // The popup shows nothing until the background says whether the person agreed.
       await waitFor(
-        async () => (await evaluate("!!document.getElementById('capture')", popup)) === true,
+        async () =>
+          (await evaluate(
+            "document.getElementById('consent')?.hidden === false || document.getElementById('actions')?.hidden === false",
+            popup,
+          )) === true,
         "popup loaded",
       );
     },
+    popupEvaluate: (expression) => evaluate(expression, popup),
+    popupClick,
     editorIsOpen: async () => (await targets()).some((t) => t.url.includes("/editor.html")),
+    async selectReviewTab() {
+      const editor = (await targets()).find((t) => t.url.includes("/editor.html"));
+      if (!editor) throw new Error("No review tab");
+      tab = await sessionOf(editor.targetId);
+      await cdp("Target.activateTarget", { targetId: editor.targetId });
+    },
     async captureFromPopup() {
       const known = new Set((await targets()).map((t) => t.targetId));
-      const at = (await evaluate(
-        "(()=>{const r=document.getElementById('capture').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()",
-        popup,
-      )) as { x: number; y: number };
-      // The popup closes on its own click: the release may find its target gone.
-      await mouse("mousePressed", at.x, at.y, popup);
-      await mouse("mouseReleased", at.x, at.y, popup, 0).catch(() => {});
+      await popupClick("capture");
       let id = "";
       await waitFor(async () => {
         id =

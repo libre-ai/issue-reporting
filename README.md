@@ -1,9 +1,9 @@
-# Libre AI Signalement
+# Libre AI issue-reporting
 
 **Installer l'extension et faire un premier signalement : [`docs/INSTALL.md`](docs/INSTALL.md)**
 (Chrome et Firefox, installation à la main ; Safari non qualifié).
 
-Signalement web, reproduction exécutable et validation des correctifs. Un Dossier rassemble
+Rapports d’incident web, reproduction exécutable et validation des correctifs. Un Dossier rassemble
 ce que la personne déclare, ce que le navigateur a observé, les preuves qu'elle autorise, le
 scénario approuvé et les résultats de vérification.
 
@@ -23,7 +23,8 @@ joindre les résultats aux systèmes choisis.
 ## État
 
 Le dépôt contient une extension locale expérimentale : capture volontaire, masquage par
-pixels, brouillons chiffrés par phrase secrète et export ZIP relu, au format défini dans
+pixels, brouillons chiffrés par phrase secrète et archive relue puis [chiffrée](docs/contracts/encrypted-archive.md),
+au format défini dans
 [`vendor/contracts/`](vendor/contracts/README.md). La qualification de Chrome, Firefox et
 Safari reste ouverte. Aucune API serveur, synchronisation fournisseur ni worker de
 reproduction n'est livré.
@@ -49,7 +50,8 @@ La version de Bun de l'intégration continue est écrite dans
 
 Pour construire et essayer l'extension depuis les sources :
 [`docs/runbooks/local-extension.md`](docs/runbooks/local-extension.md). `bun run package:extensions`
-écrit les paquets et `SHA256SUMS` dans `dist/packages/`.
+écrit les paquets et `SHA256SUMS` dans `dist/packages/`. La construction dessine les icônes avec
+`rsvg-convert` (librsvg).
 
 ## Documents
 
@@ -57,6 +59,7 @@ Pour construire et essayer l'extension depuis les sources :
 | --- | --- |
 | [`AGENTS.md`](AGENTS.md) | règles pour tout agent |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | signature des commits et règles de contribution |
+| [`docs/store/`](docs/store/README.md) | distribution par les magasins : exigences, fiches, confidentialité, gestes |
 | [`docs/specs/2026-09-10-signalement-foundation.md`](docs/specs/2026-09-10-signalement-foundation.md) | architecture cible et limites |
 | [`qualification/README.md`](qualification/README.md) | décisions, hypothèses, risques et matrices |
 | [`docs/qualification/official-capability-baseline.md`](docs/qualification/official-capability-baseline.md) | capacités documentées par les éditeurs de navigateurs et de tickets |

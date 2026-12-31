@@ -6,7 +6,7 @@ import { generatedValidator } from "./generate-validator.ts";
 
 // Pin the inventory itself: editing a contract file and its listed hash must not be enough.
 // The files here are the authority; a change is deliberate when this digest moves with them.
-const PIN_DIGEST = "1def611d422a4249344d21af7d4303053ac090c2248e3fba3813d219dcbd4600";
+const PIN_DIGEST = "74e5fe9833130f41b82db9373b0761c2f87c732f87d952ff14e44e817dd68e96";
 
 function sha256(bytes: string | Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");

@@ -1,13 +1,13 @@
 {
-  "contract": "signalement-local-export-v1",
+  "contract": "issue-reporting-local-export-v1",
   "status": "locked",
   "files": {
-    "README.md": "9964a160c1867bee28c284a668964ec8d56a9e532860a231cd6b5329b34f24c3",
-    "contracts/schemas/signalement-local-export.v1.schema.json": "ddb63e43cfa76253079df8b10cb31ee4575927cfc22226d4a7942e4c51d83d0e",
-    "contracts/signalement-local-export-v1/SEMANTICS.md": "6f038db62058ba170a5b0412258eb7ce79a86154387e354c306761248bf7bebb",
-    "contracts/fixtures/signalement-local-export-v1/synthetic.json": "c763a48514fb0a41c436ad676aec69ede52a7c71013f7540aa988bca2cdff051",
-    "contracts/fixtures/signalement-local-export-v1/schema-fixtures.json": "8a16b467ecf29f37d2f92ed85ab622685e2ce89988d9fd9b9b43819973d51049",
-    "tools/quality/signalement-local-export-v1.ts": "b330fa75b4f7a647740476f6bcde7f1ca5d28d987e533553e683a77d645a7d00",
+    "README.md": "502ed3d09e234caa9cca8ae8ce68161627e3e94295ff3b27e7767b8f843a2ad2",
+    "contracts/schemas/issue-reporting-local-export.v1.schema.json": "9d831b3f4dd904d688b51066a61d8bf00e211b01fa33e7aaac6f0ccb26658c66",
+    "contracts/issue-reporting-local-export-v1/SEMANTICS.md": "e49d87c7626ce0aa8cd4d9da10b5e5dfc241064140f1e16a159db2b966264d20",
+    "contracts/fixtures/issue-reporting-local-export-v1/synthetic.json": "0bf1486494177702c3af4f225cd9adb9cbfc2f007422bcb7986eda4ed96792f4",
+    "contracts/fixtures/issue-reporting-local-export-v1/schema-fixtures.json": "f2798a88629973ea777744ab3ddefd4641f348ae1398eae676e014c174a1ef7b",
+    "tools/quality/issue-reporting-local-export-v1.ts": "6fecb0ba4649ef6675e755acf624b3f94be6dc20bfa055d37bf5fffb1ed82c31",
     "tools/quality/authorized-execution.ts": "5fa4744a5a80a1de8ea44e22fce03abce89dde39e16b09ae364a85a31be63f0e",
     "tools/quality/policy-core-raw-inputs.ts": "94fc29b0b479be581c063a6c8a566f076319d1f4bd372c82291b7a71b7dcc389"
   }

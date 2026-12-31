@@ -36,6 +36,8 @@ jobs:
           docker rm "$container" >/dev/null
           ln -s bun "$RUNNER_TEMP/bun/bunx"
           echo "$RUNNER_TEMP/bun" >> "$GITHUB_PATH"
+      - name: Install the icon renderer
+        run: sudo apt-get update -q && sudo apt-get install -q -y librsvg2-bin
       - run: bun install --frozen-lockfile
       - run: bun run check:tree
       - name: Build the downloadable packages twice and require identical bytes

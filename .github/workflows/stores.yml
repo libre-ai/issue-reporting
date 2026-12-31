@@ -1,0 +1,118 @@
+# Sends one published version to the browser stores. release.yml calls it after publishing; the
+# owner can run it again later, for instance once the secrets are set or Mozilla has signed:
+#   gh workflow run stores.yml -R libre-ai/issue-reporting -f version=0.1.0
+# Each store stays inactive, and the run says so, until its secrets are set in the environment
+# `stores`. The steps and their order: docs/store/owner-steps.md.
+name: stores
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published version to send to the stores
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stores-${{ inputs.version }}
+
+jobs:
+  firefox:
+    name: Mozilla signature
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: stores
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # No `bun install`: the store scripts have no dependency, so no third-party code runs here.
+      - name: Install Bun from the official image
+        run: |
+          set -euo pipefail
+          image="$(sed -n 's/^FROM //p' toolchains/bun/Dockerfile)"
+          container="$(docker create "$image")"
+          mkdir "$RUNNER_TEMP/bun"
+          docker cp "$container:/usr/local/bin/bun" "$RUNNER_TEMP/bun/bun"
+          docker rm "$container" >/dev/null
+          echo "$RUNNER_TEMP/bun" >> "$GITHUB_PATH"
+      - name: Say whether Firefox signing is configured
+        id: gate
+        env:
+          AMO_API_KEY_SET: ${{ secrets.AMO_API_KEY != '' }}
+          AMO_API_SECRET_SET: ${{ secrets.AMO_API_SECRET != '' }}
+        run: bun tools/stores/gate.ts firefox
+      - name: Take the published package and its sources
+        if: steps.gate.outputs.active == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
+            --pattern "issue-reporting-*-$VERSION.zip" --pattern issue-reporting-open.html --pattern SHA256SUMS
+          (cd "$RUNNER_TEMP/release" && sha256sum --check --strict SHA256SUMS)
+          git archive --format=zip --output="$RUNNER_TEMP/source.zip" "v$VERSION"
+      - name: Submit to Mozilla and compare the signed file with the package
+        if: steps.gate.outputs.active == 'true'
+        env:
+          AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
+          AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          bun tools/stores/amo.ts "$VERSION" "$RUNNER_TEMP/release/issue-reporting-firefox-$VERSION.zip" \
+            "$RUNNER_TEMP/source.zip"
+
+  chrome:
+    name: Chrome Web Store submission
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: stores
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install Bun from the official image
+        run: |
+          set -euo pipefail
+          image="$(sed -n 's/^FROM //p' toolchains/bun/Dockerfile)"
+          container="$(docker create "$image")"
+          mkdir "$RUNNER_TEMP/bun"
+          docker cp "$container:/usr/local/bin/bun" "$RUNNER_TEMP/bun/bun"
+          docker rm "$container" >/dev/null
+          echo "$RUNNER_TEMP/bun" >> "$GITHUB_PATH"
+      - name: Say whether the Chrome Web Store is configured
+        id: gate
+        env:
+          CWS_SERVICE_ACCOUNT_KEY_SET: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY != '' }}
+          CWS_PUBLISHER_ID_SET: ${{ secrets.CWS_PUBLISHER_ID != '' }}
+          CWS_ITEM_ID_SET: ${{ secrets.CWS_ITEM_ID != '' }}
+        run: bun tools/stores/gate.ts chrome
+      - name: Take the published package
+        if: steps.gate.outputs.active == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
+            --pattern "issue-reporting-*-$VERSION.zip" --pattern issue-reporting-open.html --pattern SHA256SUMS
+          (cd "$RUNNER_TEMP/release" && sha256sum --check --strict SHA256SUMS)
+      # Staged publication: an accepted version stays private until the owner publishes it.
+      - name: Upload exactly that package and submit it for review
+        if: steps.gate.outputs.active == 'true'
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ secrets.CWS_ITEM_ID }}
+          VERSION: ${{ inputs.version }}
+        run: bun tools/stores/cws.ts "$VERSION" "$RUNNER_TEMP/release/issue-reporting-chrome-$VERSION.zip"

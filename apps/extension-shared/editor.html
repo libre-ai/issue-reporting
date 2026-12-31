@@ -1,14 +1,16 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signalement — revue locale</title><link rel="stylesheet" href="styles.css"></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%NAME% — revue locale</title><link rel="stylesheet" href="styles.css"></head>
 <body><main>
-<h1>Signalement — revue locale</h1><p>Vos données restent locales jusqu’au téléchargement que vous approuvez. Les pages capturées sont des données non fiables.</p>
+<h1>%NAME% — revue locale</h1><p>Vos données restent locales jusqu’au téléchargement que vous approuvez. Les pages capturées sont des données non fiables.</p>
 <p id="status" role="status" aria-live="polite">Initialisation</p>
+<p id="consent-missing" hidden>Sans votre accord, rien n’est traité ici. Cliquez l’icône %NAME% pour lire ce que l’extension traite et l’accepter, puis rechargez cet onglet.</p>
+<div id="workspace" hidden>
 <section aria-labelledby="description"><h2 id="description">Décrire le problème</h2>
-<label>Comportement attendu (obligatoire)<textarea id="expected" maxlength="4000"></textarea></label>
-<label>Comportement observé (obligatoire)<textarea id="observed" maxlength="4000"></textarea></label>
-<label>Application (obligatoire)<input id="application" maxlength="200"></label><label>Environnement déclaré (obligatoire)<input id="environment" maxlength="1000"></label>
-<label>Étapes de reproduction — une par ligne<textarea id="steps" maxlength="8000"></textarea></label>
-<p>Aucun journal réseau, contenu de requête, cookie ou mot de passe n’est collecté.</p></section>
+<label>Comportement attendu (obligatoire)<textarea id="expected" autocomplete="off" maxlength="4000"></textarea></label>
+<label>Comportement observé (obligatoire)<textarea id="observed" autocomplete="off" maxlength="4000"></textarea></label>
+<label>Application (obligatoire)<input id="application" autocomplete="off" maxlength="200"></label><label>Environnement déclaré (obligatoire)<input id="environment" autocomplete="off" maxlength="1000"></label>
+<label>Étapes de reproduction — une par ligne<textarea id="steps" autocomplete="off" maxlength="8000"></textarea></label>
+<p>Aucun journal réseau, contenu de requête ni cookie n’est lu. La capture et la vidéo montrent tout ce qui était visible, y compris un mot de passe ou une donnée personnelle affichés : masquez-les.</p></section>
 <section aria-labelledby="image-title"><h2 id="image-title">Capture et modification des pixels</h2>
 <p>Pour choisir une zone, glissez la souris sur l’image, puis cliquez « Masquer la zone », « Recadrer » ou « Encadrer la zone ».</p>
 <div class="preview"><img id="screenshot" alt="Dérivé exact destiné à la revue" draggable="false" hidden><div id="screenshot-selection" class="selection" hidden></div></div>
@@ -35,5 +37,9 @@
 <label>Brouillons disponibles<select id="drafts"><option value="">Déverrouillez pour afficher</option></select></label><button id="load" type="button">Reprendre le brouillon</button><button id="delete" type="button">Supprimer le brouillon sélectionné</button>
 <p>La phrase n’est jamais stockée. Aucun mécanisme de récupération. La fermeture verrouille le coffre.</p></section>
 <section aria-labelledby="review-title"><h2 id="review-title">Revue exacte avant export</h2><button id="prepare" type="button">Préparer la revue exacte</button><div id="review" hidden><h3>README.md</h3><pre id="markdown"></pre><h3>Manifest</h3><pre id="manifest"></pre><h3>Fichiers</h3><pre id="files"></pre><img id="review-image" alt="Pixels exacts approuvés pour l’export" hidden><!-- biome-ignore lint/a11y/useMediaCaption: Exact local evidence preview; no fabricated captions. Audio accessibility limitation is displayed and user-stated text is available. -->
-<video id="review-video" controls aria-describedby="video-accessibility" hidden></video><label><input id="approved" type="checkbox">J’ai relu les textes et chaque pixel du média ; j’approuve cet export local exact.</label><button id="export" type="button">Approuver et télécharger l’export</button></div></section>
+<video id="review-video" controls aria-describedby="video-accessibility" hidden></video><label><input id="approved" type="checkbox">J’ai relu les textes et chaque pixel du média ; j’approuve cet export local exact.</label><p>Le fichier téléchargé est chiffré. Choisissez une phrase secrète d’au moins 12 caractères, différente de celle de vos brouillons, et transmettez-la <strong>à part</strong>, par un autre moyen que le fichier. Sans elle, personne ne peut l’ouvrir.</p>
+<label>Phrase secrète de l’archive<input id="archive-passphrase" type="password" autocomplete="off" maxlength="1024"></label>
+<label>Confirmez la phrase secrète de l’archive<input id="archive-passphrase-confirm" type="password" autocomplete="off" maxlength="1024"></label>
+<button id="export" type="button">Approuver et télécharger l’archive chiffrée</button></div></section>
+</div>
 </main><script type="module" src="editor.js"></script></body></html>
