@@ -8,6 +8,8 @@ import {
 import { IndexedDbStore } from "../../packages/draft-storage/indexeddb.ts";
 import { type Attachment, DraftVault } from "../../packages/draft-storage/vault.ts";
 import { decodeCapture, editPng, Recording } from "./browser-media.ts";
+import { draftLabel, maskList, missingForExport, type RequiredField } from "./guidance.ts";
+import { displayRectangle, dragRectangle } from "./selection.ts";
 
 import { type SanitizedVideo, sanitizeVideo } from "./video-sanitizer.ts";
 import { PlaybackReview, videoReadyForExport } from "./video-state.ts";
@@ -62,6 +64,7 @@ function readyVideo() {
   });
 }
 let vault: DraftVault | null = null;
+let unlocked = false;
 let pendingOperations = 0;
 let capturePending = location.hash.length > 1;
 const recording = new Recording();
@@ -77,6 +80,10 @@ function showBlob(id: string, bytes: Uint8Array<ArrayBuffer> | Blob | null, mime
   urls.delete(id);
   const target = element<HTMLImageElement | HTMLVideoElement>(id);
   if (target instanceof HTMLVideoElement) target.pause();
+  if (id === "video") {
+    element("video-selection").hidden = true;
+    element("video-drag").hidden = bytes === null;
+  }
   target.removeAttribute("src");
   if (target instanceof HTMLVideoElement) target.load();
   target.hidden = bytes === null;
@@ -88,7 +95,63 @@ function showBlob(id: string, bytes: Uint8Array<ArrayBuffer> | Blob | null, mime
     target.src = url;
   }
 }
+function refuse(reason: string) {
+  status(`Opération refusée : ${reason}`);
+}
+const selectable = [
+  { media: "screenshot", surface: "screenshot", overlay: "screenshot-selection" },
+  // Native video controls swallow pointer events: the video is dragged on a layer above them.
+  { media: "video", surface: "video-drag", overlay: "video-selection" },
+] as const;
+function hideSelections() {
+  for (const { overlay } of selectable) element(overlay).hidden = true;
+}
+/** Dragging on a preview fills X, Y, width and height in source pixels. */
+function selectByDragging({
+  media: mediaId,
+  surface: surfaceId,
+  overlay,
+}: (typeof selectable)[number]) {
+  const media = element<HTMLImageElement | HTMLVideoElement>(mediaId);
+  const surface = element(surfaceId);
+  let start: { x: number; y: number } | null = null;
+  const point = (event: PointerEvent) => {
+    const bounds = media.getBoundingClientRect();
+    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+  };
+  const natural = () =>
+    media instanceof HTMLVideoElement
+      ? { width: media.videoWidth, height: media.videoHeight }
+      : { width: media.naturalWidth, height: media.naturalHeight };
+  surface.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    start = point(event as PointerEvent);
+    surface.setPointerCapture((event as PointerEvent).pointerId);
+  });
+  surface.addEventListener("pointermove", (event) => {
+    if (!start) return;
+    const box = { width: media.clientWidth, height: media.clientHeight };
+    const zone = dragRectangle(start, point(event as PointerEvent), box, natural());
+    if (!zone) return;
+    for (const key of ["x", "y", "width", "height"] as const) input(key).value = String(zone[key]);
+    const shown = displayRectangle(zone, box, natural());
+    const marker = element(overlay);
+    hideSelections();
+    marker.style.left = `${shown.x}px`;
+    marker.style.top = `${shown.y}px`;
+    marker.style.width = `${shown.width}px`;
+    marker.style.height = `${shown.height}px`;
+    marker.hidden = false;
+  });
+  for (const end of ["pointerup", "pointercancel"])
+    surface.addEventListener(end, () => {
+      start = null;
+    });
+}
+for (const item of selectable) selectByDragging(item);
+for (const id of ["x", "y", "width", "height"]) input(id).addEventListener("input", hideSelections);
 function invalidate() {
+  hideSelections();
   generation++;
   revision++;
   review = null;
@@ -124,13 +187,14 @@ function clear() {
   videoAudioCaptured = false;
   videoDerivative = null;
   videoMasks = [];
-  element("video-masks").textContent = "Aucun masque vidéo.";
+  element("video-masks").textContent = maskList(videoMasks);
   element<HTMLInputElement>("keep-audio").checked = false;
   element<HTMLInputElement>("keep-audio").disabled = true;
   for (const id of ["x", "y"]) input(id).value = "0";
   for (const id of ["width", "height"]) input(id).value = "100";
   resetVideoReview();
   videoPresent = false;
+  unlocked = false;
   vault?.lock();
   original = null;
   derivative = null;
@@ -164,7 +228,10 @@ function rectangle() {
   };
 }
 async function transform(edit: ScreenshotEdit, operation: "crop" | "redaction" | null) {
-  if (!derivative) throw new Error("Aucune capture");
+  if (!derivative) {
+    refuse("aucune capture à modifier.");
+    return;
+  }
   const before = generation;
   const bytes = await editPng(derivative, edit);
   if (before !== generation) return;
@@ -193,6 +260,7 @@ bind("record", async () => {
   videoAudioCaptured = false;
   videoDerivative = null;
   videoMasks = [];
+  element("video-masks").textContent = maskList(videoMasks);
   resetVideoReview();
   showBlob("video", null);
   videoPresent = true;
@@ -217,14 +285,14 @@ bind("video-mask", () => {
   videoDerivative = null;
   resetVideoReview();
   invalidate();
-  element("video-masks").textContent = JSON.stringify(videoMasks);
+  element("video-masks").textContent = maskList(videoMasks);
 });
 bind("clear-video-masks", () => {
   videoMasks = [];
   videoDerivative = null;
   resetVideoReview();
   invalidate();
-  element("video-masks").textContent = "Aucun masque vidéo.";
+  element("video-masks").textContent = maskList(videoMasks);
 });
 element("keep-audio").addEventListener("input", () => {
   videoDerivative = null;
@@ -286,6 +354,7 @@ bind("remove-video", () => {
   videoMasks = [];
   resetVideoReview();
   videoPresent = false;
+  element("video-masks").textContent = maskList(videoMasks);
   showBlob("video", null);
   invalidate();
   element("recording-state").textContent = "Vidéo retirée";
@@ -297,10 +366,10 @@ async function refreshDrafts() {
   if (epoch !== generation) throw new Error("État modifié");
   const select = element<HTMLSelectElement>("drafts");
   select.replaceChildren();
-  for (const entry of entries) {
+  for (const [index, entry] of entries.entries()) {
     const option = document.createElement("option");
     option.value = entry.id;
-    option.textContent = `${entry.id} — expire ${new Date(entry.expiresAt).toISOString()}`;
+    option.textContent = draftLabel(index + 1, entry.expiresAt);
     select.append(option);
   }
 }
@@ -308,6 +377,11 @@ bind("unlock", async () => {
   const epoch = generation;
   const phrase = input("passphrase").value;
   input("passphrase").value = "";
+  if (phrase.length < 12 || phrase.length > 1024) {
+    refuse("la phrase secrète doit compter de 12 à 1 024 caractères.");
+    return;
+  }
+  unlocked = false;
   if (!vault) {
     const store = await IndexedDbStore.open();
     if (epoch !== generation) {
@@ -316,14 +390,27 @@ bind("unlock", async () => {
     }
     vault = new DraftVault(store);
   }
-  await vault.unlock(phrase);
+  try {
+    await vault.unlock(phrase);
+  } catch {
+    refuse("phrase secrète différente de celle des brouillons enregistrés, ou coffre illisible.");
+    return;
+  }
   if (epoch !== generation) return;
+  unlocked = true;
   await refreshDrafts();
   status("Coffre déverrouillé.");
 });
+const LOCKED = "saisissez la phrase secrète puis « Déverrouiller ».";
 bind("save", async () => {
-  if (!vault || (videoPresent && !videoDerivative))
-    throw new Error("Assainissement vidéo requis ou coffre verrouillé");
+  if (!vault || !unlocked) {
+    refuse(LOCKED);
+    return;
+  }
+  if (videoPresent && !videoDerivative) {
+    refuse("réencodez et assainissez la vidéo, ou retirez-la, avant d’enregistrer.");
+    return;
+  }
   const epoch = generation;
   const savingId = dossierId;
   const savingRevision = savedRevision;
@@ -379,7 +466,14 @@ bind("save", async () => {
   status("Brouillon chiffré enregistré.");
 });
 bind("load", async () => {
-  if (!vault) throw new Error("Locked");
+  if (!vault || !unlocked) {
+    refuse(LOCKED);
+    return;
+  }
+  if (!input("drafts").value) {
+    refuse("aucun brouillon enregistré.");
+    return;
+  }
   const epoch = generation;
   const draft = await vault.load(input("drafts").value);
   if (!draft || epoch !== generation) throw new Error("Absent");
@@ -428,6 +522,7 @@ bind("load", async () => {
   revision = data.revision;
   captureId = data.captureId;
   capturedAt = data.capturedAt;
+  element("video-masks").textContent = maskList(data.video?.masks ?? []);
   operations = data.operations;
   savedRevision = draft.revision;
   for (const id of fields) input(id).value = data.fields[id] ?? "";
@@ -461,7 +556,14 @@ bind("load", async () => {
   status("Brouillon repris. Préparez une nouvelle revue avant export.");
 });
 bind("delete", async () => {
-  if (!vault) throw new Error("Locked");
+  if (!vault || !unlocked) {
+    refuse(LOCKED);
+    return;
+  }
+  if (!input("drafts").value) {
+    refuse("aucun brouillon enregistré.");
+    return;
+  }
   const id = input("drafts").value;
   const selected = await vault.load(id);
   if (!selected) throw new Error("Absent");
@@ -483,6 +585,23 @@ bind("prepare", async () => {
     status(
       "Export bloqué : assainissez et lisez toute la vidéo, puis confirmez la revue vidéo et audio.",
     );
+    return;
+  }
+  const names: Record<RequiredField, string> = {
+    expected: "Comportement attendu",
+    observed: "Comportement observé",
+    application: "Application",
+    environment: "Environnement",
+  };
+  const missing = missingForExport({
+    expected: input("expected").value,
+    observed: input("observed").value,
+    application: input("application").value,
+    environment: input("environment").value,
+  });
+  if (missing.length > 0) {
+    refuse(`remplissez avant la revue : ${missing.map((field) => names[field]).join(", ")}.`);
+    input(missing[0] ?? "expected").focus();
     return;
   }
   const epoch = generation;
@@ -548,8 +667,10 @@ bind("prepare", async () => {
   status("Revue exacte prête. Toute modification l’invalide.");
 });
 bind("export", async () => {
-  if (!review || !element<HTMLInputElement>("approved").checked || !readyVideo())
-    throw new Error("Approbation requise");
+  if (!review || !element<HTMLInputElement>("approved").checked || !readyVideo()) {
+    refuse("cochez « J’ai relu les textes et chaque pixel du média » avant de télécharger.");
+    return;
+  }
   const epoch = generation;
   const bytes = await review.toZip();
   if (epoch !== generation) return;
@@ -559,7 +680,7 @@ bind("export", async () => {
   link.download = "signalement-dossier.zip";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  status("Téléchargement de l’export approuvé déclenché.");
+  status("Téléchargement de l’export approuvé déclenché : signalement-dossier.zip.");
 });
 async function initialize() {
   const nonce = location.hash.slice(1);

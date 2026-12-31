@@ -38,6 +38,13 @@ jobs:
           echo "$RUNNER_TEMP/bun" >> "$GITHUB_PATH"
       - run: bun install --frozen-lockfile
       - run: bun run check:tree
+      - name: Build the downloadable packages twice and require identical bytes
+        run: |
+          set -euo pipefail
+          bun run package:extensions
+          cp dist/packages/SHA256SUMS "$RUNNER_TEMP/first"
+          bun run package:extensions
+          cmp "$RUNNER_TEMP/first" dist/packages/SHA256SUMS
       - name: Verify native video and editor regressions
         env:
           CHROME_BINARY: /usr/bin/google-chrome

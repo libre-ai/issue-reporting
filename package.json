@@ -1,6 +1,6 @@
 {
   "name": "@libre-ai/issue-reporting",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Specification and security foundation for open incident reporting, reproduction, fix verification, and multi-system projection.",
   "private": true,
   "license": "EUPL-1.2",
@@ -33,6 +33,7 @@
     "check:tree": "bun run check:public-boundary && bun run check:qualification && bun run check:contracts && bun run check:core && bun run check:export && bun run build:extensions && bun run lint && bun run typecheck && bun run test",
     "check": "bun run check:tree && bun run check:development-history",
     "build:extensions": "bun tools/build/extensions.ts",
+    "package:extensions": "bun tools/build/package.ts",
     "check:contracts": "bun tools/contracts/check-drift.ts",
     "check:export": "bun test --config=tools/contracts/bunfig.toml packages/domain tools/contracts",
     "check:core": "bun test --config=tools/ci/core-coverage.toml packages/capture-core packages/draft-storage/vault.test.ts apps/extension-shared/capture.test.ts apps/extension-shared/controller.test.ts tools/build/manifest.test.ts"

@@ -1,5 +1,8 @@
 # Libre AI Signalement
 
+**Installer l'extension et faire un premier signalement : [`docs/INSTALL.md`](docs/INSTALL.md)**
+(Chrome et Firefox, installation à la main ; Safari non qualifié).
+
 Signalement web, reproduction exécutable et validation des correctifs. Un Dossier rassemble
 ce que la personne déclare, ce que le navigateur a observé, les preuves qu'elle autorise, le
 scénario approuvé et les résultats de vérification.
@@ -44,7 +47,9 @@ Après un commit, relancer `check` pour couvrir ce commit.
 La version de Bun de l'intégration continue est écrite dans
 [`toolchains/bun/Dockerfile`](toolchains/bun/Dockerfile).
 
-Pour essayer l'extension : [`docs/runbooks/local-extension.md`](docs/runbooks/local-extension.md).
+Pour construire et essayer l'extension depuis les sources :
+[`docs/runbooks/local-extension.md`](docs/runbooks/local-extension.md). `bun run package:extensions`
+écrit les paquets et `SHA256SUMS` dans `dist/packages/`.
 
 ## Documents
 
