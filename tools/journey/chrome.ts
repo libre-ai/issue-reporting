@@ -274,8 +274,11 @@ export async function chromeDriver(options: {
     },
     requests: async () => recorded,
     async close() {
+      const exited = new Promise<void>((done) => child.once("exit", () => done()));
       await cdp("Browser.close").catch(() => {});
-      child.kill("SIGKILL");
+      const force = setTimeout(() => child.kill("SIGKILL"), 10000);
+      if (child.exitCode === null && child.signalCode === null) await exited;
+      clearTimeout(force);
     },
   };
 }

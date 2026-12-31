@@ -163,6 +163,8 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
       proxy.requests.map((r) => `${JSON.stringify(r)}\n`).join(""),
     );
     await Bun.write(join(directory, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+    // Browser helpers outlive their parent briefly and would recreate the directory.
+    await Bun.sleep(2000);
     await rm(work, { recursive: true, force: true, maxRetries: 5 });
   }
   return report.steps.length > 0 && report.steps.every((s) => s.verdict === "pass");
