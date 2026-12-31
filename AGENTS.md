@@ -31,3 +31,5 @@ architecture. Shared rules: [`RULES.md`](https://github.com/libre-ai/project-gov
 Security > quality > performance > completeness. Use strict TDD for non-trivial logic.
 Code and commits are English. Documentation may be French or English but must be explicit.
 Stage files before tree-walking gates. Never hide a red result or simulate a capability.
+
+Régime : produit
