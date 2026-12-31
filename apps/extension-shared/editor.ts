@@ -16,7 +16,9 @@ import { type SanitizedVideo, sanitizeVideo } from "./video-sanitizer.ts";
 import { PlaybackReview, videoReadyForExport } from "./video-state.ts";
 
 declare const chrome: {
-  runtime: { sendMessage(value: unknown): Promise<{ ok: boolean; data: string | null }> };
+  runtime: {
+    sendMessage(value: unknown): Promise<{ ok: boolean; data: string | null; reopened?: boolean }>;
+  };
 };
 declare const browser: typeof chrome;
 function element<T extends HTMLElement>(id: string): T {
@@ -219,7 +221,8 @@ function clear() {
 for (const id of [...fields, "retention", "audio", "video-reviewed", "audio-reviewed"])
   input(id).addEventListener("input", invalidate);
 for (const id of fields) input(id).addEventListener("input", () => unsaved.changed());
-// Browsers only show this prompt once the person has clicked or typed in the tab.
+// Browsers only show this prompt once the person has clicked or typed in the tab. Until then the
+// background still holds the capture: see releaseOnFirstTouch.
 window.addEventListener("beforeunload", (event) => {
   if (!unsaved.pending) return;
   event.preventDefault();
@@ -720,9 +723,19 @@ bind("export", async () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   status("Téléchargement de l’export approuvé déclenché : signalement-dossier.zip.");
 });
+/** From the first click or key, the browser's own confirmation protects the capture. */
+function releaseOnFirstTouch(release: () => void) {
+  const events = ["pointerdown", "pointerup", "keydown"] as const;
+  const check = () => {
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    for (const name of events) window.removeEventListener(name, check, true);
+    release();
+  };
+  for (const name of events) window.addEventListener(name, check, true);
+  if (navigator.userActivation?.hasBeenActive) check();
+}
 async function initialize() {
   const nonce = location.hash.slice(1);
-  history.replaceState(null, "", location.pathname);
   if (!nonce) {
     status("Aucune capture : vous pouvez décrire un problème ou reprendre un brouillon.");
     return;
@@ -730,7 +743,10 @@ async function initialize() {
   const epoch = generation;
   const api = typeof browser === "undefined" ? chrome : browser;
   const response = await api.runtime.sendMessage({ kind: "consume", nonce });
-  if (!response.ok || response.data === null) throw new Error("Capture expirée");
+  if (!response.ok || response.data === null) {
+    history.replaceState(null, "", location.pathname);
+    throw new Error("Capture expirée");
+  }
   const source = decodeCapture(response.data);
   const clean = await editPng(source, {});
   if (epoch !== generation) return;
@@ -740,7 +756,16 @@ async function initialize() {
   operations = ["metadata-removal"];
   unsaved.changed();
   showBlob("screenshot", derivative);
-  status("Capture reçue en mémoire. Masquez les données sensibles avant la revue.");
+  status(
+    response.reopened
+      ? "Vous avez fermé un onglet dont la capture n’était pas enregistrée : la voici. Fermez à nouveau sans rien toucher pour l’abandonner."
+      : "Capture reçue en mémoire. Masquez les données sensibles avant la revue.",
+  );
+  // The address keeps the nonce until then, so that a reload asks for the same capture again.
+  releaseOnFirstTouch(() => {
+    history.replaceState(null, "", location.pathname);
+    void api.runtime.sendMessage({ kind: "release", nonce });
+  });
 }
 // If this check fails, unlocking reports it: the field stays hidden until then.
 showConfirmation().catch(() => {});

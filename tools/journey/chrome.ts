@@ -260,6 +260,23 @@ export async function chromeDriver(options: {
       if (asked) await cdp("Page.handleJavaScriptDialog", { accept: true }, tab);
       return asked;
     },
+    async closeTab() {
+      const known = new Set((await targets()).map((t) => t.targetId));
+      await cdp("Page.close", {}, tab);
+      const deadline = Date.now() + 6000;
+      while (Date.now() < deadline) {
+        const next = (await targets()).find(
+          (t) => !known.has(t.targetId) && t.url.includes("/editor.html"),
+        );
+        if (next) {
+          tab = await sessionOf(next.targetId);
+          await cdp("Target.activateTarget", { targetId: next.targetId });
+          return true;
+        }
+        await Bun.sleep(150);
+      }
+      return false;
+    },
     async uninstall() {
       const storage = join(profile, "Default/IndexedDB");
       const owned = async () =>

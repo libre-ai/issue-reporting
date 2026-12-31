@@ -25,6 +25,8 @@ export interface Driver {
   leaveAndStay(how: "reload" | "close"): Promise<boolean>;
   /** Reloads the review tab; returns whether the browser asked for confirmation. */
   reload(): Promise<boolean>;
+  /** Closes the review tab; returns whether another one opened, and switches to it. */
+  closeTab(): Promise<boolean>;
   /** Removes the extension and returns what was checked, or throws. */
   uninstall(): Promise<string>;
   /** Requests made by extension pages, and by the fixture page as proof that recording works. */

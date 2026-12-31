@@ -31,6 +31,14 @@ C'est une version expérimentale, installée à la main : elle n'est dans aucun 
 
 Windows et macOS n'ont pas été essayés.
 
+## Ce qui a été essayé, et ce que cela ne prouve pas
+
+Un parcours automatisé est joué dans Chrome et Firefox sous Linux (capture, masquage, brouillon,
+export, retrait). **Il n'installe pas l'extension par les écrans du navigateur décrits ici : le
+protocole d'automatisation le fait à la place.** Il ne prouve donc pas que vous réussirez à
+l'installer en suivant cette page. Seule une personne qui le fait peut le prouver, et aucune personne
+extérieure au projet ne l'a encore fait.
+
 ## Ce que l'extension fait
 
 - capture la partie visible de la page, seulement quand vous le demandez ;
@@ -109,8 +117,11 @@ fichier. Vos brouillons sont retrouvés. Si au contraire vous cliquez **Supprime
    navigateur sont refusées).
 2. Cliquez l'icône Signalement, puis **Capturer la zone visible**. Un onglet « revue locale »
    s'ouvre avec votre capture. Elle n'est qu'en mémoire : si vous fermez ou rechargez cet onglet
-   sans avoir enregistré de brouillon, elle est perdue. Le navigateur demande alors confirmation,
-   **sauf si vous n'avez encore ni cliqué ni tapé dans cet onglet**.
+   sans avoir enregistré de brouillon, elle est perdue. Le navigateur demande alors confirmation.
+   Tant que vous n'avez ni cliqué ni tapé dans l'onglet, les navigateurs ne posent pas cette
+   question : l'extension rend alors la capture après un rechargement, et **rouvre une fois** l'onglet
+   que vous fermez. Fermez-le à nouveau, sans rien toucher, pour abandonner la capture. Quitter le
+   navigateur entier la perd sans question.
 3. Remplissez les quatre champs obligatoires : comportement attendu, comportement observé,
    application, environnement (par exemple « Firefox sous Linux »).
 4. Pour masquer : **glissez la souris sur l'image** autour de la donnée, puis cliquez **Masquer la

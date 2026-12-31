@@ -220,6 +220,21 @@ export async function firefoxDriver(options: {
       if (asked) await command("POST", "/alert/accept", {});
       return asked;
     },
+    async closeTab() {
+      const known = new Set(await handles());
+      await inChrome(() => script("gBrowser.removeTab(gBrowser.selectedTab);"));
+      const deadline = Date.now() + 6000;
+      while (Date.now() < deadline) {
+        const next = (await handles()).find((handle) => !known.has(handle));
+        if (next) {
+          await command("POST", "/window", { handle: next });
+          return true;
+        }
+        await Bun.sleep(150);
+      }
+      await command("POST", "/window", { handle: fixture });
+      return false;
+    },
     async uninstall() {
       const storage = join(profile, "storage/default");
       const prefix = `moz-extension+++${await uuid()}`;

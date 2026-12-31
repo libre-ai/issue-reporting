@@ -95,6 +95,8 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
     profile: "new, disposable",
     display: `${display} (Xvfb, visible window, not headless)`,
     input: "pointer and text events injected by the browser's automation protocol",
+    notProven:
+      "The extension is installed and removed by the automation protocol, not through the browser screens docs/INSTALL.md describes. Only a person can prove that someone installs and completes the journey without help.",
     steps: [] as { step: string; verdict: "pass" | "fail"; detail: string; screenshot: string }[],
   };
   let driver: Driver | undefined;
@@ -236,8 +238,6 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
       "page really reloaded",
     );
   }
-  const draftCount = () =>
-    value<number>("document.querySelectorAll('#drafts option[value]:not([value=\"\"])').length");
 
   await step("browser-started", async () => `${await driver.version()} at ${driver.binary}`);
   await step("install-from-package", async () => {
@@ -281,9 +281,11 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
     await fill("passphrase-confirm", `${PHRASE} x`);
     await press("unlock");
     await status("identiques");
-    await press("save");
-    await status("Déverrouiller");
-    if ((await draftCount()) !== 0) throw new Error("A draft was stored");
+    // Nothing else is clicked: the screenshot of this step shows the refusal itself.
+    const stored = await value<boolean>(
+      "new Promise((done,fail)=>{const open=indexedDB.open('signalement-encrypted-drafts',1);open.onerror=()=>fail(open.error);open.onsuccess=()=>{const get=open.result.transaction('vault','readonly').objectStore('vault').get('encrypted');get.onsuccess=()=>{open.result.close();done(get.result!==undefined)}}})",
+    );
+    if (stored) throw new Error("A vault was written");
     return "two different entries are refused and nothing is stored";
   });
   await step("save-encrypted-draft", async () => {
@@ -354,13 +356,42 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
     await reloadWithoutAsking();
     return "screen erased; reload went through";
   });
-  // Observation, not a requirement: browsers ignore the confirmation in a tab never touched.
-  await step("untouched-capture-observation", async () => {
+  const hasCapture = () =>
+    waitFor(
+      async () => await value<boolean>("document.getElementById('screenshot')?.naturalWidth > 0"),
+      "capture preview",
+      10000,
+    );
+  const untouched = async () => {
+    if (await value<boolean>("navigator.userActivation.hasBeenActive"))
+      throw new Error("The tab counts as touched: this step would prove nothing");
+  };
+  await step("untouched-capture-survives-reload", async () => {
     await openFixtureAndPopup();
     await capture();
-    return (await driver.leaveAndStay("reload"))
-      ? "reload asked although the tab was never touched"
-      : "reload did not ask: the browser requires a click or a key in the tab first";
+    await untouched();
+    // Longer than the 30 seconds after which an idle background is stopped.
+    await Bun.sleep(45000);
+    await driver.evaluate("(document.body.dataset.beforeReload = '1', true)");
+    await driver.reload();
+    await waitFor(
+      async () => await value<boolean>("!document.body.dataset.beforeReload"),
+      "page reloaded",
+    );
+    await hasCapture();
+    return "never clicked nor typed, reloaded after 45 s: the capture is there again";
+  });
+  await step("closing-an-untouched-capture-asks", async () => {
+    await untouched();
+    if (!(await driver.closeTab())) throw new Error("Closed without a word: the capture is lost");
+    await hasCapture();
+    await status("Fermez à nouveau");
+    return "the tab came back with the capture and says how to abandon it";
+  });
+  await step("closing-it-again-abandons-the-capture", async () => {
+    await untouched();
+    if (await driver.closeTab()) throw new Error("The tab came back a second time");
+    return "the second untouched close is final";
   });
   await step("uninstall", () => driver.uninstall());
 }
