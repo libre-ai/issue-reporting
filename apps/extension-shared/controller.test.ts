@@ -235,3 +235,62 @@ test("a second capture does not take away the first untouched one", async () => 
     reopened: false,
   });
 });
+
+test("the background stays awake only while a capture is held, and forgets one it cannot reopen", async () => {
+  let tick: (() => void) | undefined;
+  let cleared = 0;
+  let pings = 0;
+  let removed: (tabId: number) => void = () => {};
+  let failing = false;
+  const interval = spyOn(globalThis, "setInterval").mockImplementation(((callback: () => void) => {
+    tick = callback;
+    return 0;
+  }) as unknown as typeof setInterval);
+  const clear = spyOn(globalThis, "clearInterval").mockImplementation((() => {
+    cleared++;
+  }) as typeof clearInterval);
+  try {
+    const api: ExtensionApi = {
+      runtime: {
+        id: "awake",
+        getURL: (path) => `chrome-extension://awake/${path}`,
+        getPlatformInfo: () => pings++,
+      },
+      tabs: {
+        query: async () => [{ id: 1, windowId: 2, url: "https://fixture.invalid/" }],
+        captureVisibleTab: async () => "data:image/png;base64,c3ludGhldGlj",
+        create: async () => {
+          if (failing) throw new Error("no window");
+        },
+        onActivated: { addListener() {}, removeListener() {} },
+        onUpdated: { addListener() {}, removeListener() {} },
+        onRemoved: {
+          addListener(callback) {
+            removed = callback;
+          },
+        },
+      },
+    };
+    const handle = createController(
+      api,
+      () => 0,
+      () => "nonce",
+    );
+    await handle({ kind: "capture" }, { id: "awake", url: api.runtime.getURL("popup.html") });
+    tick?.();
+    expect(pings).toBe(1);
+    const editor = { id: "awake", url: api.runtime.getURL("editor.html"), tab: { id: 3 } };
+    await handle({ kind: "consume", nonce: "nonce" }, editor);
+    failing = true;
+    removed(3);
+    await Bun.sleep(0);
+    expect(cleared).toBe(1);
+    expect(await handle({ kind: "consume", nonce: "nonce" }, editor)).toEqual({
+      ok: false,
+      error: "capture-expired",
+    });
+  } finally {
+    interval.mockRestore();
+    clear.mockRestore();
+  }
+});
