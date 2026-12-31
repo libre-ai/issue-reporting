@@ -38,6 +38,13 @@ jobs:
           echo "$RUNNER_TEMP/bun" >> "$GITHUB_PATH"
       - run: bun install --frozen-lockfile
       - run: bun run check:tree
+      - name: Build the downloadable packages twice and require identical bytes
+        run: |
+          set -euo pipefail
+          bun run package:extensions
+          cp dist/packages/SHA256SUMS "$RUNNER_TEMP/first"
+          bun run package:extensions
+          cmp "$RUNNER_TEMP/first" dist/packages/SHA256SUMS
       - name: Verify native video and editor regressions
         env:
           CHROME_BINARY: /usr/bin/google-chrome
@@ -109,3 +116,22 @@ jobs:
       # receipt (missing, unreadable, failed, inconsistent) still fails here.
       - name: Report native quota refusal from the same receipt
         run: bun tools/browser-check/receipt.ts "$RUNNER_TEMP/receipt" --native-quota=advisory
+  # The same command a third party runs: see docs/runbooks/local-extension.md.
+  journey:
+    name: Installed journey in Chrome and Firefox
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install Bun from the official image
+        run: |
+          set -euo pipefail
+          image="$(sed -n 's/^FROM //p' toolchains/bun/Dockerfile)"
+          container="$(docker create "$image")"
+          mkdir "$RUNNER_TEMP/bun"
+          docker cp "$container:/usr/local/bin/bun" "$RUNNER_TEMP/bun/bun"
+          docker rm "$container" >/dev/null
+          echo "$RUNNER_TEMP/bun" >> "$GITHUB_PATH"
+      - run: bun install --frozen-lockfile
+      - uses: ./.github/actions/journey

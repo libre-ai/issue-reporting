@@ -132,3 +132,14 @@ test("bundles the browser consumer without Bun, Node crypto, eval or dynamic com
   expect(source).not.toContain("node:crypto");
   expect(source).not.toMatch(/new Function\b|eval\(/);
 });
+test("the readable file says what the archive holds and that nothing was sent", async () => {
+  const review = await buildReview(syntheticInput(), reviewedAt);
+  expect(review.markdown.split("\n").slice(0, 6)).toEqual([
+    "# Reviewed local dossier",
+    "",
+    "- Cette archive contient : ce texte (README.md), manifest.json (déclarations et empreintes) et, dans media/, les images et vidéos que vous avez approuvées, s'il y en a.",
+    "- Elle n'a été envoyée à personne : l'extension n'envoie rien.",
+    "- C'est vous qui la remettez, à qui vous voulez.",
+    "",
+  ]);
+});

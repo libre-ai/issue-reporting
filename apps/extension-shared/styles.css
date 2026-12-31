@@ -67,6 +67,41 @@ pre {
   border: 1px solid var(--border);
   padding: 1rem;
 }
+#status:not(:empty) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+  padding: 0.5rem;
+}
+.preview {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.preview img:not([hidden]),
+.preview video:not([hidden]) {
+  display: block;
+}
+.preview img {
+  cursor: crosshair;
+  touch-action: none;
+}
+/* The bottom strip stays free for the native playback controls. */
+.video-drag {
+  position: absolute;
+  inset: 0 0 60px 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+.selection {
+  position: absolute;
+  outline: 2px dashed var(--focus);
+  background: rgb(171 63 0 / 25%);
+  pointer-events: none;
+}
 .coordinates {
   display: flex;
   flex-wrap: wrap;

@@ -13,7 +13,7 @@ async function run() {
   const store = await IndexedDbStore.open(name);
   const vault = new DraftVault(store);
   const phrase = "synthetic browser test passphrase";
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   const draft = {
     id: "synthetic-id",
     content: new Uint8Array([7, 8, 9]),

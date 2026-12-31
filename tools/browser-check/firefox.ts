@@ -316,6 +316,7 @@ try {
   if (pixelsMatch !== true) throw new Error("Decoded redaction pixel mismatch");
   steps.push("decoded-redaction-every-pixel-opaque-black");
   await fill("passphrase", "synthetic qualification phrase");
+  await fill("passphrase-confirm", "synthetic qualification phrase");
   await click("unlock");
   await status("Coffre déverrouillé");
   await click("save");

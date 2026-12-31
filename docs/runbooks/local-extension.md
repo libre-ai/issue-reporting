@@ -52,6 +52,27 @@ This verifies the local-export contract and byte integrity only. Review still ne
 to identify sensitive material in pixels, sound and free text. Suspected vulnerabilities
 and exposed secrets belong to the private security report of the repository, never this intake.
 
+## Replay the whole journey
+
+On Linux x86-64 with `Xvfb`, ImageMagick (`import`), `bsdtar`, `ar` and `tar`:
+
+```sh
+bun run journey:browsers   # pinned Chrome, Firefox and geckodriver into .tools/journey/
+bun run journey            # builds the packages, plays both browsers, writes test-results/journey/
+```
+
+`journey:browsers` downloads from Google's and Mozilla's servers and checks each archive against a
+digest written in `tools/journey/browsers.ts`. `CHROME_BINARY`, `FIREFOX_BINARY` and
+`GECKODRIVER_BINARY` replace them. Windows are real and on a private virtual display, profiles are
+new, and the only network route is a local proxy that serves the synthetic page and refuses the rest.
+Each browser directory holds `report.json` (browser path and version, package digest, one verdict per
+step), one screenshot per step, `requests-all.jsonl` (everything that reached the proxy) and
+`requests-pages.jsonl` (requests by page, with their initiator).
+
+Input is injected by each browser's automation protocol, not by the operating system, and the package
+is loaded by that protocol, not by the clicks `docs/INSTALL.md` describes. The journey is not a
+substitute for a person following that page. It does not record video.
+
 ## Safari native packaging
 
 On a host with Xcode, the following creates and compiles an unsigned local wrapper;

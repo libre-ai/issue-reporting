@@ -19,7 +19,7 @@ const store = new BenchStore();
 const vault = new DraftVault(store);
 const timings: Record<string, number> = {};
 let start = performance.now();
-await vault.unlock("synthetic benchmark passphrase only");
+await vault.unlock("synthetic benchmark passphrase only", "synthetic benchmark passphrase only");
 timings.unlock = performance.now() - start;
 const bytes = new Uint8Array(LIMITS.video - 4096);
 bytes[0] = 42;

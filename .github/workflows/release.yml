@@ -1,0 +1,63 @@
+# Publishes the extension packages of one version. Run by the owner only:
+#   gh workflow run release.yml -R libre-ai/issue-reporting -f version=0.1.0
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, as written in package.json
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  publish:
+    name: Publish extension packages
+    # One publication at a time: two runs cannot both pass the existence check.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install Bun from the official image
+        run: |
+          set -euo pipefail
+          image="$(sed -n 's/^FROM //p' toolchains/bun/Dockerfile)"
+          container="$(docker create "$image")"
+          mkdir "$RUNNER_TEMP/bun"
+          docker cp "$container:/usr/local/bin/bun" "$RUNNER_TEMP/bun/bun"
+          docker rm "$container" >/dev/null
+          echo "$RUNNER_TEMP/bun" >> "$GITHUB_PATH"
+      - run: bun install --frozen-lockfile
+      - name: Refuse before building if this version cannot be published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: bun tools/build/release-preflight.ts "$VERSION"
+      - run: bun run check:tree
+      - uses: ./.github/actions/journey
+      - name: Build the packages twice and require identical bytes
+        run: |
+          set -euo pipefail
+          bun run package:extensions
+          cp dist/packages/SHA256SUMS "$RUNNER_TEMP/first"
+          bun run package:extensions
+          cmp "$RUNNER_TEMP/first" dist/packages/SHA256SUMS
+      - name: Publish the release and its tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" dist/packages/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Signalement $VERSION" --notes-file "docs/releases/$VERSION.md"

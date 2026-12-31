@@ -115,6 +115,7 @@ async function run() {
     "opaque-pixel-redaction",
   );
   set("passphrase", "synthetic UI test passphrase");
+  set("passphrase-confirm", "synthetic UI test passphrase");
   click("unlock");
   await waitFor(() => document.getElementById("status")?.textContent === "Coffre déverrouillé.");
   click("save");
