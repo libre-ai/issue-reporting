@@ -1,5 +1,21 @@
 # Installer Signalement 0.1.0
 
+<!-- unpublished:start -->
+> **Aucune version n'est encore publiée : le téléchargement décrit plus bas n'existe pas.**
+> Construisez les paquets vous-même avec [git](https://git-scm.com) et [Bun](https://bun.sh) 1.4 ou
+> plus :
+>
+> ```sh
+> git clone https://github.com/libre-ai/issue-reporting.git
+> cd issue-reporting
+> bun install --frozen-lockfile
+> bun run package:extensions
+> ```
+>
+> Les deux `.zip` et `SHA256SUMS` sont dans `dist/packages/`. Sautez « Télécharger » et continuez à
+> « Installer ».
+<!-- unpublished:end -->
+
 ## Pour qui
 
 Pour une personne qui veut décrire un problème constaté sur une page web, avec une capture dont
@@ -49,6 +65,12 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 La ligne de votre fichier doit se terminer par `OK` (ou `Réussi`).
 
+Ce que cela prouve : votre fichier est, octet pour octet, celui que décrit la liste téléchargée.
+Il n'a pas été tronqué ni abîmé en route.
+
+Ce que cela ne prouve pas : qui a produit ce fichier. La liste vient de la même page que le paquet et
+n'est pas signée ; qui pourrait remplacer l'un pourrait remplacer l'autre.
+
 ## Installer dans Chrome
 
 1. Décompressez `signalement-chrome-0.1.0.zip` dans un dossier que vous **garderez** : Chrome lit
@@ -87,20 +109,24 @@ fichier. Vos brouillons sont retrouvés. Si au contraire vous cliquez **Supprime
    navigateur sont refusées).
 2. Cliquez l'icône Signalement, puis **Capturer la zone visible**. Un onglet « revue locale »
    s'ouvre avec votre capture. Elle n'est qu'en mémoire : si vous fermez ou rechargez cet onglet
-   sans avoir enregistré de brouillon, elle est perdue.
+   sans avoir enregistré de brouillon, elle est perdue. Le navigateur demande alors confirmation,
+   **sauf si vous n'avez encore ni cliqué ni tapé dans cet onglet**.
 3. Remplissez les quatre champs obligatoires : comportement attendu, comportement observé,
    application, environnement (par exemple « Firefox sous Linux »).
 4. Pour masquer : **glissez la souris sur l'image** autour de la donnée, puis cliquez **Masquer la
    zone**. Un rectangle noir la remplace. Répétez pour chaque donnée. « Recadrer » retire tout ce qui
    est hors de la zone.
 5. Pour garder un brouillon (facultatif) : saisissez une phrase secrète d'au moins 12 caractères,
-   cliquez **Déverrouiller**, puis **Enregistrer le brouillon**. **La première phrase saisie est
-   définitive et n'est demandée qu'une fois : une faute de frappe rend le brouillon illisible.**
-   Il n'existe aucune récupération.
+   et, la première fois, saisissez-la une seconde fois dans le champ de confirmation. Cliquez
+   **Déverrouiller**, puis **Enregistrer le brouillon**. Il n'existe aucune récupération d'une phrase
+   oubliée.
 6. Cliquez **Préparer la revue exacte**. Relisez le texte et l'image affichés : c'est exactement ce
    que contiendra le fichier.
 7. Cochez « J'ai relu les textes et chaque pixel du média… », puis **Approuver et télécharger
-   l'export**. `signalement-dossier.zip` arrive dans votre dossier de téléchargements.
+   l'export**. `signalement-dossier.zip` arrive dans votre dossier de téléchargements. Son fichier
+   `README.md` dit ce que contient l'archive. L'extension ne l'envoie à personne : vous la remettez à
+   qui vous voulez. Télécharger l'export n'enregistre pas de brouillon : fermer l'onglet demande
+   encore confirmation.
 
 Pour reprendre un brouillon : icône Signalement, **Créer ou reprendre un brouillon**, phrase,
 **Déverrouiller**, **Reprendre le brouillon**.

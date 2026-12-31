@@ -34,6 +34,8 @@
     "check": "bun run check:tree && bun run check:development-history",
     "build:extensions": "bun tools/build/extensions.ts",
     "package:extensions": "bun tools/build/package.ts",
+    "journey": "bun tools/journey/journey.ts",
+    "journey:browsers": "bun tools/journey/browsers.ts",
     "check:contracts": "bun tools/contracts/check-drift.ts",
     "check:export": "bun test --config=tools/contracts/bunfig.toml packages/domain tools/contracts",
     "check:core": "bun test --config=tools/ci/core-coverage.toml packages/capture-core packages/draft-storage/vault.test.ts apps/extension-shared/capture.test.ts apps/extension-shared/controller.test.ts tools/build/manifest.test.ts"

@@ -27,7 +27,7 @@ export async function qualifyStorage(): Promise<StorageQualification> {
   const vault = new DraftVault(store);
   let nativeDatabase: IDBDatabase | null = null;
   try {
-    await vault.unlock("synthetic qualification phrase");
+    await vault.unlock("synthetic qualification phrase", "synthetic qualification phrase");
     const content = new TextEncoder().encode("SYNTHETIC-PERSISTENCE-CANARY");
     await vault.save(
       { id: "synthetic", content, attachments: [], expiresAt: Date.now() + 60000 },

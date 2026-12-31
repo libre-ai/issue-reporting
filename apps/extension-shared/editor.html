@@ -29,6 +29,7 @@
 <p>Les masques vidéo couvrent la même zone pendant toute la durée. Le découpage temporel et la suppression sélective de paroles ne sont pas disponibles : retirez l’audio ou la vidéo si nécessaire. Le réencodage reconstruit pixels et audio ; le filtre WebM refuse les éléments de conteneur inconnus et retire les métadonnées libres. La revue humaine reste nécessaire.</p>
 </section>
 <section aria-labelledby="draft-title"><h2 id="draft-title">Brouillons chiffrés</h2><label>Phrase secrète (12 à 1 024 caractères)<input id="passphrase" type="password" autocomplete="off" minlength="12" maxlength="1024"></label>
+<label id="passphrase-confirm-label" hidden>Confirmez la phrase secrète (à la création seulement)<input id="passphrase-confirm" type="password" autocomplete="off" maxlength="1024"></label>
 <button id="unlock" type="button">Déverrouiller</button><button id="save" type="button">Enregistrer le brouillon</button><button id="lock" type="button">Verrouiller et effacer cet écran</button>
 <label>Expiration<select id="retention"><option value="1">24 heures</option><option value="7">7 jours</option></select></label>
 <label>Brouillons disponibles<select id="drafts"><option value="">Déverrouillez pour afficher</option></select></label><button id="load" type="button">Reprendre le brouillon</button><button id="delete" type="button">Supprimer le brouillon sélectionné</button>

@@ -168,7 +168,12 @@ export class DraftVault {
     this.#salt = null;
     this.#epoch++;
   }
-  async unlock(passphrase: string): Promise<void> {
+  /** No envelope yet: the next passphrase becomes the only one. */
+  async isNew(): Promise<boolean> {
+    return (await this.store.read()) === null;
+  }
+  /** `confirmation` is required when no vault exists: a typo would make drafts unreadable. */
+  async unlock(passphrase: string, confirmation?: string): Promise<void> {
     this.lock();
     const epoch = this.#epoch;
     if (passphrase.length < 12 || passphrase.length > 1024)
@@ -176,6 +181,7 @@ export class DraftVault {
     const record = await this.store.read();
     if (record && (record.salt.length !== 16 || record.ciphertext.length > LIMITS.total))
       throw new Error("Corrupt");
+    if (!record && confirmation !== passphrase) throw new Error("Confirmation differs");
     const salt = record?.salt ?? crypto.getRandomValues(new Uint8Array(16));
     const material = encoder.encode(passphrase);
     let base: CryptoKey;

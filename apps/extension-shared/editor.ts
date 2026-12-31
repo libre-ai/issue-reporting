@@ -10,6 +10,7 @@ import { type Attachment, DraftVault } from "../../packages/draft-storage/vault.
 import { decodeCapture, editPng, Recording } from "./browser-media.ts";
 import { draftLabel, maskList, missingForExport, type RequiredField } from "./guidance.ts";
 import { displayRectangle, dragRectangle } from "./selection.ts";
+import { UnsavedWork } from "./unsaved.ts";
 
 import { type SanitizedVideo, sanitizeVideo } from "./video-sanitizer.ts";
 import { PlaybackReview, videoReadyForExport } from "./video-state.ts";
@@ -65,6 +66,7 @@ function readyVideo() {
 }
 let vault: DraftVault | null = null;
 let unlocked = false;
+const unsaved = new UnsavedWork();
 let pendingOperations = 0;
 let capturePending = location.hash.length > 1;
 const recording = new Recording();
@@ -211,9 +213,31 @@ function clear() {
   captureId = `source-${crypto.randomUUID()}`;
   createdAt = utc();
   capturedAt = utc();
+  input("passphrase-confirm").value = "";
+  unsaved.reset();
 }
 for (const id of [...fields, "retention", "audio", "video-reviewed", "audio-reviewed"])
   input(id).addEventListener("input", invalidate);
+for (const id of fields) input(id).addEventListener("input", () => unsaved.changed());
+// Browsers only show this prompt once the person has clicked or typed in the tab.
+window.addEventListener("beforeunload", (event) => {
+  if (!unsaved.pending) return;
+  event.preventDefault();
+  event.returnValue = "";
+});
+async function openVault(): Promise<DraftVault> {
+  if (vault) return vault;
+  const store = await IndexedDbStore.open();
+  if (vault) store.close();
+  else vault = new DraftVault(store);
+  return vault;
+}
+/** The second passphrase field exists only while no vault has been written. */
+async function showConfirmation(): Promise<boolean> {
+  const fresh = await (await openVault()).isNew();
+  element("passphrase-confirm-label").hidden = !fresh;
+  return fresh;
+}
 bind("lock", () => {
   clear();
   status("Coffre verrouillé et écran effacé.");
@@ -236,6 +260,7 @@ async function transform(edit: ScreenshotEdit, operation: "crop" | "redaction" |
   const bytes = await editPng(derivative, edit);
   if (before !== generation) return;
   derivative = bytes;
+  unsaved.changed();
   if (operation && !operations.includes(operation)) operations.push(operation);
   invalidate();
   showBlob("screenshot", derivative);
@@ -250,6 +275,7 @@ bind("remove-image", () => {
   original = null;
   derivative = null;
   operations = [];
+  unsaved.changed();
   invalidate();
   showBlob("screenshot", null);
 });
@@ -264,6 +290,7 @@ bind("record", async () => {
   resetVideoReview();
   showBlob("video", null);
   videoPresent = true;
+  unsaved.changed();
   videoSourceId = `source-${crypto.randomUUID()}`;
   videoCapturedAt = utc();
   await recording.start(
@@ -282,6 +309,7 @@ bind("record", async () => {
 });
 bind("video-mask", () => {
   videoMasks.push(rectangle());
+  unsaved.changed();
   videoDerivative = null;
   resetVideoReview();
   invalidate();
@@ -331,6 +359,7 @@ bind("sanitize-video", async () => {
   );
   if (epoch !== generation) return;
   videoDerivative = result;
+  unsaved.changed();
   showBlob("video", result.bytes, "video/webm");
   element("recording-state").textContent =
     "Dérivé assaini prêt. Lisez toute la vidéo puis confirmez sa revue et celle de l’audio inclus.";
@@ -354,6 +383,7 @@ bind("remove-video", () => {
   videoMasks = [];
   resetVideoReview();
   videoPresent = false;
+  unsaved.changed();
   element("video-masks").textContent = maskList(videoMasks);
   showBlob("video", null);
   invalidate();
@@ -376,22 +406,23 @@ async function refreshDrafts() {
 bind("unlock", async () => {
   const epoch = generation;
   const phrase = input("passphrase").value;
+  const confirmation = input("passphrase-confirm").value;
   input("passphrase").value = "";
+  input("passphrase-confirm").value = "";
   if (phrase.length < 12 || phrase.length > 1024) {
     refuse("la phrase secrète doit compter de 12 à 1 024 caractères.");
     return;
   }
   unlocked = false;
-  if (!vault) {
-    const store = await IndexedDbStore.open();
-    if (epoch !== generation) {
-      store.close();
-      return;
-    }
-    vault = new DraftVault(store);
+  const opened = await openVault();
+  const fresh = await showConfirmation();
+  if (epoch !== generation) return;
+  if (fresh && confirmation !== phrase) {
+    refuse("nouveau coffre : les deux saisies de la phrase secrète doivent être identiques.");
+    return;
   }
   try {
-    await vault.unlock(phrase);
+    await opened.unlock(phrase, confirmation);
   } catch {
     refuse("phrase secrète différente de celle des brouillons enregistrés, ou coffre illisible.");
     return;
@@ -412,6 +443,7 @@ bind("save", async () => {
     return;
   }
   const epoch = generation;
+  const savingWork = unsaved.version;
   const savingId = dossierId;
   const savingRevision = savedRevision;
   const savingVault = vault;
@@ -460,7 +492,11 @@ bind("save", async () => {
     { id: savingId, content, attachments, expiresAt },
     savingRevision,
   );
-  if (savingId === dossierId) savedRevision = next;
+  if (savingId === dossierId) {
+    savedRevision = next;
+    unsaved.saved(savingWork);
+  }
+  await showConfirmation();
   if (epoch !== generation) return;
   await refreshDrafts();
   status("Brouillon chiffré enregistré.");
@@ -553,6 +589,7 @@ bind("load", async () => {
     element<HTMLInputElement>("keep-audio").disabled = !videoAudioCaptured;
   }
   showBlob("screenshot", derivative);
+  unsaved.reset();
   status("Brouillon repris. Préparez une nouvelle revue avant export.");
 });
 bind("delete", async () => {
@@ -570,6 +607,7 @@ bind("delete", async () => {
   await vault.delete(id, selected.revision);
   if (id === dossierId) {
     savedRevision = null;
+    unsaved.changed();
     invalidate();
   }
   await refreshDrafts();
@@ -700,9 +738,12 @@ async function initialize() {
   original = source;
   derivative = clean;
   operations = ["metadata-removal"];
+  unsaved.changed();
   showBlob("screenshot", derivative);
   status("Capture reçue en mémoire. Masquez les données sensibles avant la revue.");
 }
+// If this check fails, unlocking reports it: the field stays hidden until then.
+showConfirmation().catch(() => {});
 initialize()
   .catch(() =>
     status(

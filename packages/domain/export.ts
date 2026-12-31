@@ -92,6 +92,10 @@ export async function buildReview(input: ExportInput, reviewedAt: string): Promi
   const markdown = [
     "# Reviewed local dossier",
     "",
+    "- Cette archive contient : ce texte (README.md), manifest.json (déclarations et empreintes) et, dans media/, les images et vidéos que vous avez approuvées, s'il y en a.",
+    "- Elle n'a été envoyée à personne : l'extension n'envoie rien.",
+    "- C'est vous qui la remettez, à qui vous voulez.",
+    "",
     "## Expected — user statement",
     escapeText(snapshot.expected),
     "",

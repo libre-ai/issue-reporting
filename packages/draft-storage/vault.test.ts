@@ -23,12 +23,12 @@ const draft = () => ({
 test("encrypts identifiers and content, resumes, deletes, and locks", async () => {
   const store = new MemoryStore();
   const vault = new DraftVault(store, () => 1000);
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   expect(await vault.save(draft(), null)).toBe(1);
   expect(new TextDecoder().decode(store.record?.ciphertext)).not.toContain("private");
   vault.lock();
   await expect(vault.list()).rejects.toThrow("Locked");
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   expect((await vault.load(draft().id))?.revision).toBe(1);
   await vault.delete(draft().id, 1);
   expect(await vault.list()).toEqual([]);
@@ -36,18 +36,18 @@ test("encrypts identifiers and content, resumes, deletes, and locks", async () =
 test("wrong phrase and tamper fail closed", async () => {
   const store = new MemoryStore();
   const vault = new DraftVault(store, () => 1000);
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   await vault.save(draft(), null);
   vault.lock();
   await expect(vault.unlock("wrong phrase")).rejects.toThrow();
   await expect(vault.list()).rejects.toThrow("Locked");
   if (store.record) store.record.ciphertext[0] = (store.record.ciphertext[0] ?? 0) ^ 1;
-  await expect(vault.unlock(phrase)).rejects.toThrow();
+  await expect(vault.unlock(phrase, phrase)).rejects.toThrow();
 });
 test("failed write preserves old record and stale revisions refuse", async () => {
   const store = new MemoryStore();
   const vault = new DraftVault(store, () => 1000);
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   await vault.save(draft(), null);
   const before = structuredClone(store.record);
   store.fail = true;
@@ -61,7 +61,7 @@ test("expiry removes entries before access and rejects excess retention", async 
   const store = new MemoryStore();
   let now = 1000;
   const vault = new DraftVault(store, () => now);
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   await vault.save(draft(), null);
   now = 100_000;
   expect(await vault.load(draft().id)).toBeNull();
@@ -70,11 +70,11 @@ test("expiry removes entries before access and rejects excess retention", async 
 test("updates use fresh IVs and concurrent writers cannot overwrite", async () => {
   const store = new MemoryStore();
   const a = new DraftVault(store, () => 1000);
-  await a.unlock(phrase);
+  await a.unlock(phrase, phrase);
   await a.save(draft(), null);
   const oldIV = store.record?.iv;
   const b = new DraftVault(store, () => 1000);
-  await b.unlock(phrase);
+  await b.unlock(phrase, phrase);
   const results = await Promise.allSettled([a.save(draft(), 1), b.save(draft(), 1)]);
   expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
   expect(store.record?.iv).not.toEqual(oldIV);
@@ -83,7 +83,7 @@ test("expiry cleanup failure refuses content and preserves durable envelope", as
   const store = new MemoryStore();
   let now = 1000;
   const vault = new DraftVault(store, () => now);
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   await vault.save(draft(), null);
   const before = structuredClone(store.record);
   now = 100_000;
@@ -94,7 +94,7 @@ test("expiry cleanup failure refuses content and preserves durable envelope", as
 test("rejects oversized screenshots before persistence", async () => {
   const store = new MemoryStore();
   const vault = new DraftVault(store, () => 1000);
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   await expect(
     vault.save(
       {
@@ -108,7 +108,7 @@ test("rejects oversized screenshots before persistence", async () => {
 });
 test("lock during key derivation cannot reopen vault", async () => {
   const vault = new DraftVault(new MemoryStore(), () => 1000);
-  const pending = vault.unlock(phrase);
+  const pending = vault.unlock(phrase, phrase);
   vault.lock();
   await expect(pending).rejects.toThrow("Locked");
   await expect(vault.list()).rejects.toThrow("Locked");
@@ -116,7 +116,7 @@ test("lock during key derivation cannot reopen vault", async () => {
 test("binds envelope revision to authentication and roundtrips attachment bytes", async () => {
   const store = new MemoryStore();
   const vault = new DraftVault(store, () => 1000);
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   const input = {
     ...draft(),
     attachments: [{ kind: "screenshot" as const, bytes: new Uint8Array([1, 2, 3]) }],
@@ -129,7 +129,7 @@ test("binds envelope revision to authentication and roundtrips attachment bytes"
 test("rejects video and aggregate draft limits", async () => {
   const store = new MemoryStore();
   const vault = new DraftVault(store, () => 1000);
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   await expect(
     vault.save(
       { ...draft(), attachments: [{ kind: "video", bytes: new Uint8Array(64 * 1024 ** 2 + 1) }] },
@@ -154,7 +154,7 @@ test("rejects video and aggregate draft limits", async () => {
 
 test("save snapshots the draft identity before asynchronous storage access", async () => {
   const vault = new DraftVault(new MemoryStore(), () => 1000);
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   await vault.save({ ...draft(), id: "draft-a" }, null);
   await vault.save({ ...draft(), id: "draft-b" }, null);
   const input = { ...draft(), id: "draft-a", content: new Uint8Array([42]) };
@@ -169,7 +169,7 @@ test("save snapshots the draft identity before asynchronous storage access", asy
 
 test("clears owned decryption buffers after unlock without corrupting durable content", async () => {
   const vault = new DraftVault(new MemoryStore(), () => 1000);
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   await vault.save(draft(), null);
   vault.lock();
   const original = crypto.subtle.decrypt.bind(crypto.subtle);
@@ -180,7 +180,7 @@ test("clears owned decryption buffers after unlock without corrupting durable co
     return bytes;
   });
   try {
-    await vault.unlock(phrase);
+    await vault.unlock(phrase, phrase);
     expect(buffers.length).toBe(1);
     expect(buffers.every((bytes) => new Uint8Array(bytes).every((byte) => byte === 0))).toBe(true);
     expect((await vault.load(draft().id))?.content).toEqual(draft().content);
@@ -192,7 +192,7 @@ test("clears owned decryption buffers after unlock without corrupting durable co
 test("bounds attachment count and text size before cloning or encrypting", async () => {
   const store = new MemoryStore();
   const vault = new DraftVault(store, () => 1000);
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   await expect(
     vault.save(
       {
@@ -213,7 +213,7 @@ test("bounds attachment count and text size before cloning or encrypting", async
 
 test("list clears private decoded copies while exposing metadata only", async () => {
   const vault = new DraftVault(new MemoryStore(), () => 1000);
-  await vault.unlock(phrase);
+  await vault.unlock(phrase, phrase);
   await vault.save(draft(), null);
   const original = Uint8Array.prototype.slice;
   const copies: Uint8Array[] = [];
@@ -233,4 +233,18 @@ test("list clears private decoded copies while exposing metadata only", async ()
   } finally {
     mock.mockRestore();
   }
+});
+
+test("a new vault requires the passphrase twice and refuses a difference", async () => {
+  const store = new MemoryStore();
+  const vault = new DraftVault(store, () => 1000);
+  await expect(vault.unlock(phrase)).rejects.toThrow("Confirmation");
+  await expect(vault.unlock(phrase, `${phrase}x`)).rejects.toThrow("Confirmation");
+  await expect(vault.list()).rejects.toThrow("Locked");
+  await vault.unlock(phrase, phrase);
+  expect(await vault.isNew()).toBe(true);
+  await vault.save(draft(), null);
+  expect(await vault.isNew()).toBe(false);
+  vault.lock();
+  await vault.unlock(phrase);
 });
