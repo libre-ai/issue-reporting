@@ -19,8 +19,7 @@ téléchargement ordinaire.
 
 ## Champs de l'onglet « Privacy » du magasin Chrome
 
-- **Single purpose** : « Prepare a reviewed, local bug report about a web page: capture it, mask
-  sensitive areas, review, and save a ZIP file. »
+- **Single purpose** : « Prepare a reviewed, local bug report about a web page: capture it, review, and save an encrypted file. »
 - **Remote code** : non. La politique de sécurité du manifeste n'autorise que les scripts du paquet
   (`script-src 'self'`) et interdit toute connexion (`connect-src 'none'`).
 - **Data usage** : la déclaration exacte est dans [`data-disclosure.md`](data-disclosure.md) : toutes les

@@ -3,17 +3,18 @@
 Commandes pour fish. Chaque secret est lu au clavier ou depuis un fichier, jamais passé en argument.
 Ce qu'exigent les éditeurs et ce qui ne se défait pas : [`README.md`](README.md).
 
-## 0. Trois décisions, avant tout ce qui suit
+## 0. À confirmer avant toute signature ou publication : le nom affiché
 
-| Décision | Recommandation | Ce qu'elle engage |
-| --- | --- | --- |
-| identifiant Firefox `issue-reporting@libre-ai` | le garder s'il convient comme identifiant définitif ; sinon le changer **maintenant** dans `tools/build/manifest.ts` et `tools/journey/firefox.ts` | définitif à la première signature |
-| canal Firefox : `listed` ou `unlisted` | `listed` : bouton « Ajouter à Firefox » et mises à jour sans rien héberger | `listed` rend le nom et la fiche publics |
-| nom public : « Issue Reporting — capture locale relue », éditeur « Libre AI » | — | visible dans les deux magasins |
+« **Issue Reporting** » est une valeur de travail, pas un nom choisi. La ligne à changer est
+`DISPLAY_NAME` dans [`tools/build/name.ts`](../../tools/build/name.ts). Les textes écrits la suivent par
+une commande, et `bun run check` dit s'il en reste :
 
-Une quatrième décision **bloque le Chrome Web Store** (étapes 6 à 8) : le fichier exporté n'est pas
-chiffré. Voir [`data-disclosure.md`](data-disclosure.md), « Point ouvert ». Après elle, la phrase d'usage
-limité est à remettre dans la politique de confidentialité. Firefox n'est pas concerné.
+```fish
+set nom 'Nouveau nom'; and sed -i "s/Issue Reporting/$nom/g" tools/build/name.ts docs/INSTALL.md docs/store/*.md docs/store/amo-metadata.json docs/releases/0.1.0.md; and bun run check
+```
+
+Déjà tranché : identifiant Firefox `issue-reporting@libre-ai` (définitif à la première signature), fiche au
+catalogue public de Mozilla, archive exportée chiffrée, éditeur « Libre AI ».
 
 ## 1. Fusionner la pull request de distribution
 
@@ -70,14 +71,10 @@ gh secret set AMO_API_KEY -R libre-ai/issue-reporting --env stores
 gh secret set AMO_API_SECRET -R libre-ai/issue-reporting --env stores
 ```
 
-```fish
-gh variable set AMO_CHANNEL -R libre-ai/issue-reporting --env stores --body listed
-```
-
 ## 5. Première signature
 
-Engage : **l'identifiant Firefox, définitivement**, le numéro 0.1.0 chez Mozilla et, en `listed`, une
-fiche publique.
+Engage : **l'identifiant Firefox, définitivement**, le numéro 0.1.0 chez Mozilla et une fiche publique.
+Une version acceptée devient publique sans autre geste.
 
 ```fish
 gh workflow run stores.yml -R libre-ai/issue-reporting -f version=0.1.0
@@ -96,8 +93,6 @@ Ensuite, dans le Developer Hub : ajouter les cinq captures Firefox ([`listing.md
 fiche.
 
 ## 6. Google : compte développeur
-
-**Pas avant la décision sur l'export** (début de cette page).
 
 1. Créer de préférence un compte Google réservé à la publication : son adresse **ne se change plus** dans
    le magasin.
@@ -121,7 +116,7 @@ gh release download v0.1.0 -R libre-ai/issue-reporting -p issue-reporting-chrome
 2. Tableau de bord, « Add new item » : déposer le fichier.
 3. Store listing : [`listing.md`](listing.md), icône et captures.
 4. Privacy : [`permissions.md`](permissions.md), [`data-disclosure.md`](data-disclosure.md) en entier (toutes
-   les catégories ; les trois attestations après la décision sur l'export) et l'adresse de la politique.
+   les catégories, les trois attestations) et l'adresse de la politique.
 5. Distribution : « Public », toutes les régions.
 6. « Submit for review », et **décocher la publication automatique** dans la fenêtre de confirmation : la
    version acceptée attend alors votre geste.

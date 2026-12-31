@@ -31,7 +31,8 @@ Le même traitement vaut pour toutes :
 - **usage** : préparer le signalement qu'elle relit, et rien d'autre ; traitement sur son poste ;
 - **conservation** : en mémoire tant que la revue est ouverte ; dans un brouillon seulement si elle
   l'enregistre, chiffré en AES-256-GCM avec une clé dérivée de sa phrase secrète, 24 heures ou 7 jours ;
-- **export** : un fichier ZIP **non chiffré** dans ses téléchargements, seulement après approbation ;
+- **export** : une archive **chiffrée** (AES-256-GCM, mêmes paramètres que le brouillon) dans ses
+  téléchargements, seulement après approbation ; la phrase est saisie deux fois et transmise à part ;
 - **transmission** : aucune. Ni serveur, ni tiers, ni les auteurs.
 
 | Catégorie (FAQ, question 4) | Cochée | Pourquoi l'extension peut la traiter |
@@ -55,8 +56,7 @@ pas ses libellés ; la réponse est fixée d'avance :
 
 ## Les trois attestations d'usage limité
 
-Les trois décrivent le comportement actuel ; leur certification attend la décision sur l'export (voir
-plus bas). Leur libellé exact est celui du tableau de bord ; leur contenu vient de la
+Les trois sont certifiées. Leur libellé exact est celui du tableau de bord ; leur contenu vient de la
 [règle d'usage limité](https://developer.chrome.com/docs/webstore/program-policies/limited-use).
 
 | Attestation | Ce qui la fonde |
@@ -73,12 +73,12 @@ publicité, ni destinataire.
 La fiche affichera toutes ces catégories aux visiteurs, bien que rien ne quitte leur poste. En déclarer
 moins reviendrait à parier sur ce que les gens capturent.
 
-## Point ouvert : ne pas soumettre avant sa décision
+## Chiffrement au repos
 
-La question 9 de la FAQ demande un chiffrement des données **au repos**. Le brouillon l'est ; le fichier
-exporté ne l'est pas. Les pages lues ne disent pas si un fichier enregistré à la demande de la personne
-compte. Tant que le propriétaire n'a pas tranché :
+La question 9 de la FAQ demande un chiffrement fort des données au repos. Ce que l'extension écrit est
+chiffré : le brouillon et l'archive exportée
+([format](../contracts/encrypted-archive.md)). La politique porte donc la phrase d'usage limité.
 
-- la politique de confidentialité **n'affirme pas** la conformité aux règles d'usage limité ;
-- or la [règle](https://developer.chrome.com/docs/webstore/program-policies/limited-use) exige cette
-  affirmation sur une page de l'extension : **la fiche Chrome n'est donc pas prête à être soumise**.
+Limites à connaître : la mémoire du navigateur (échange, fichiers temporaires d'une grosse vidéo) échappe
+à l'extension ; la recherche de copies en clair du parcours ne joue pas la vidéo ; le destinataire peut
+enregistrer le contenu en clair. L'appréciation finale revient à la revue du magasin.

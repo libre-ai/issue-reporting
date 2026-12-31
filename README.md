@@ -1,9 +1,9 @@
-# Libre AI Signalement
+# Libre AI issue-reporting
 
 **Installer l'extension et faire un premier signalement : [`docs/INSTALL.md`](docs/INSTALL.md)**
 (Chrome et Firefox, installation à la main ; Safari non qualifié).
 
-Signalement web, reproduction exécutable et validation des correctifs. Un Dossier rassemble
+Rapports d’incident web, reproduction exécutable et validation des correctifs. Un Dossier rassemble
 ce que la personne déclare, ce que le navigateur a observé, les preuves qu'elle autorise, le
 scénario approuvé et les résultats de vérification.
 
@@ -23,7 +23,8 @@ joindre les résultats aux systèmes choisis.
 ## État
 
 Le dépôt contient une extension locale expérimentale : capture volontaire, masquage par
-pixels, brouillons chiffrés par phrase secrète et export ZIP relu, au format défini dans
+pixels, brouillons chiffrés par phrase secrète et archive relue puis [chiffrée](docs/contracts/encrypted-archive.md),
+au format défini dans
 [`vendor/contracts/`](vendor/contracts/README.md). La qualification de Chrome, Firefox et
 Safari reste ouverte. Aucune API serveur, synchronisation fournisseur ni worker de
 reproduction n'est livré.

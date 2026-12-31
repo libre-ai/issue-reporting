@@ -49,8 +49,8 @@ est ignorée avant Firefox 140, alors que le manifeste accepte 126).
 | fonction unique, justification de chaque permission, déclaration d'usage des données, lien de confidentialité | <https://developer.chrome.com/docs/webstore/cws-dashboard-privacy> |
 | une capture d'écran traitée localement est une donnée utilisateur : politique exigée | <https://developer.chrome.com/docs/webstore/program-policies/user-data-faq> |
 | montrer dans l'interface ce qui est traité et obtenir un accord par une action dédiée, avant le traitement (écran de première utilisation) | même page, question 10 |
-| données chiffrées au repos : **point ouvert** pour le fichier exporté | même page, question 9 |
-| phrase d'usage limité sur une page de l'extension : **retirée tant que le point sur l'export est ouvert** | <https://developer.chrome.com/docs/webstore/program-policies/limited-use> |
+| données chiffrées au repos : brouillon et archive exportée | même page, question 9 |
+| phrase d'usage limité sur une page de l'extension (politique de confidentialité) | <https://developer.chrome.com/docs/webstore/program-policies/limited-use> |
 | revue : quelques jours en général, jusqu'à quelques semaines ; au-delà de trois, contacter l'assistance | <https://developer.chrome.com/docs/webstore/review-process> |
 | la première version se dépose à la main ; l'API ne crée pas de fiche | <https://developer.chrome.com/docs/webstore/using-api> |
 | compte de service pour l'API, un seul par éditeur | <https://developer.chrome.com/docs/webstore/service-accounts> |
@@ -63,7 +63,6 @@ est ignorée avant Firefox 140, alors que le manifeste accepte 126).
 | identifiant Firefox `issue-reporting@libre-ai` | **non** après la première signature ; un module supprimé rend l'identifiant inutilisable pour toujours | <https://mozilla.github.io/addons-server/topics/api/addons.html> (Delete) |
 | numéro d'une version envoyée à un magasin | **non** : il faut un numéro supérieur | même page ; <https://developer.chrome.com/docs/webstore/update> |
 | fichier signé remis à une personne | **non** : Mozilla peut seulement le bloquer | <https://extensionworkshop.com/documentation/publish/add-on-policies/> |
-| `update_url` (distribution par soi-même) | **non** pour les installations existantes | <https://extensionworkshop.com/documentation/manage/updating-your-extension/> |
 | adresse du compte Chrome | **non** : nouveau compte et transfert | <https://developer.chrome.com/docs/webstore/register> |
 | nom et description sur addons.mozilla.org, adresse de la fiche | oui, modifiables | <https://mozilla.github.io/addons-server/topics/api/addons.html> (Edit) |
 | nom sur le Chrome Web Store | oui, par une nouvelle version (il vient du manifeste) et une revue | <https://developer.chrome.com/docs/webstore/prepare> |
@@ -75,14 +74,10 @@ est ignorée avant Firefox 140, alors que le manifeste accepte 126).
 - **Chrome Web Store** : rien à ajouter. Chrome met à jour les extensions installées depuis le magasin, une
   fois que le propriétaire a publié la version acceptée : le workflow la dépose en publication différée.
   Une version qui demande une permission de plus est désactivée jusqu'à l'accord de la personne.
-- **Firefox, canal répertorié (`listed`)** : rien à ajouter. Firefox met à jour depuis
-  addons.mozilla.org.
-- **Firefox, distribution par soi-même (`unlisted`)** : le manifeste doit porter, **avant la première
-  signature**, `browser_specific_settings.gecko.update_url`, une adresse HTTPS stable vers un fichier
-  JSON qui liste chaque version signée. Ce n'est pas construit : le script de signature refuse le canal
-  `unlisted` tant que l'adresse manque.
+- **Firefox** : rien à ajouter. La version est répertoriée sur addons.mozilla.org, qui met les
+  installations à jour ; l'autre canal (distribution par soi-même) n'est pas construit.
 
-Dans les trois cas, chaque version a un numéro supérieur, écrit dans `package.json` et dans
+Dans les deux cas, chaque version a un numéro supérieur, écrit dans `package.json` et dans
 `tools/build/manifest.ts`, avec ses notes dans `docs/releases/`. `release.yml` publie puis envoie aux
 magasins.
 
