@@ -135,6 +135,7 @@ jobs:
           gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
             --pattern "signalement-*-$VERSION.zip" --pattern SHA256SUMS
           (cd "$RUNNER_TEMP/release" && sha256sum --check --strict SHA256SUMS)
+      # Staged publication: an accepted version stays private until the owner publishes it.
       - name: Upload exactly that package and submit it for review
         if: steps.gate.outputs.active == 'true'
         env:

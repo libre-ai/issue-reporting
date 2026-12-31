@@ -30,6 +30,7 @@ interface World {
 
 async function run(world: World) {
   const calls: string[] = [];
+  const bodies: string[] = [];
   const revision = (state: string, crxVersion: string) => ({
     state,
     distributionChannels: [{ crxVersion }],
@@ -37,6 +38,7 @@ async function run(world: World) {
   const fetcher = async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input));
     calls.push(`${init?.method ?? "GET"} ${url.host}${url.pathname}`);
+    if (typeof init?.body === "string") bodies.push(init.body);
     if (url.host === "oauth2.googleapis.com") return Response.json({ access_token: "t" });
     expect(new Headers(init?.headers).get("authorization")).toBe("Bearer t");
     if (url.pathname.endsWith(":fetchStatus"))
@@ -65,7 +67,7 @@ async function run(world: World) {
     pause: async () => {},
     attempts: 2,
   });
-  return { calls, result };
+  return { calls, bodies, result };
 }
 
 test("a new version is uploaded then submitted for review", async () => {
@@ -78,10 +80,18 @@ test("a new version is uploaded then submitted for review", async () => {
   expect(calls.at(-1)).toBe("POST chromewebstore.googleapis.com/v2/publishers/p/items/i:publish");
 });
 
+test("acceptance never makes a version public: the submission is staged", async () => {
+  const { bodies, result } = await run({ published: "0.1.0", upload: "SUCCEEDED" });
+  await result;
+  expect(bodies.map((body) => JSON.parse(body))).toEqual([{ publishType: "STAGED_PUBLISH" }]);
+});
+
 test("a version already submitted or published is not sent again", async () => {
   for (const world of [
     { published: "0.2.0", upload: "SUCCEEDED" },
     { submitted: { state: "PENDING_REVIEW", version: "0.2.0" }, upload: "SUCCEEDED" },
+    // `publish` on a staged item releases it: it must not be called again.
+    { submitted: { state: "STAGED", version: "0.2.0" }, upload: "SUCCEEDED" },
   ]) {
     const { calls, result } = await run(world);
     expect((await result).uploaded).toBe(false);

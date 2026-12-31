@@ -1,7 +1,7 @@
 /**
  * Uploads the built Chrome package to an existing Chrome Web Store item (API v2) and submits it
- * for review. The first version and the listing are created by hand in the dashboard. Running it
- * again for a version already submitted does nothing.
+ * for review, staged: it never makes a version public. The first version and the listing are
+ * created by hand in the dashboard. Running it again for a version the store reports does nothing.
  *   CWS_SERVICE_ACCOUNT_KEY=… CWS_PUBLISHER_ID=… CWS_ITEM_ID=… \
  *     bun tools/stores/cws.ts <version> <built.zip>
  */
@@ -111,7 +111,9 @@ export async function submitChrome(
     throw new Error(`cws.version-mismatch ${upload.crxVersion}`);
   const published = await call<{ state: string }>(`${API}/v2/${item}:publish`, {
     method: "POST",
-    body: JSON.stringify({ publishType: "DEFAULT_PUBLISH" }),
+    // Staged: once accepted, the version waits for the owner to publish it in the dashboard. Calling
+    // `publish` again on a staged item would release it, hence the early return above.
+    body: JSON.stringify({ publishType: "STAGED_PUBLISH" }),
     headers: { "Content-Type": "application/json" },
   });
   return { state: published.state, uploaded: true };
@@ -145,6 +147,6 @@ if (import.meta.main) {
     attempts: 60,
   });
   console.log(
-    `Chrome Web Store: version ${version} is ${outcome.state}${outcome.uploaded ? " (uploaded now)" : " (already there)"}.`,
+    `Chrome Web Store: version ${version} is ${outcome.state}${outcome.uploaded ? " (uploaded now)" : " (already there)"}. Publication is manual: after acceptance, publish it in the dashboard within 30 days.`,
   );
 }
