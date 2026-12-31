@@ -56,22 +56,36 @@ Uniquement à préparer le signalement que vous relisez. Aucun autre usage.
 - Un brouillon n'existe que si vous l'enregistrez. Il est gardé dans le stockage du profil de votre
   navigateur, chiffré en AES-256-GCM avec une clé tirée de votre phrase secrète, qui n'est pas conservée.
   Il expire après 24 heures ou 7 jours et il est effacé au déverrouillage suivant.
-- Le fichier exporté n'est écrit qu'après votre approbation, dans votre dossier de téléchargements,
-  **non chiffré**. Il contient les textes, les images et vidéos approuvées, des horodatages et des
+- L'archive exportée n'est écrite qu'après votre approbation, dans votre dossier de téléchargements,
+  **chiffrée** en AES-256-GCM avec une clé tirée d'une phrase secrète que vous saisissez deux fois et que
+  vous transmettez à part ; elle n'est pas conservée. Elle contient les textes, les images et vidéos approuvées, des horodatages et des
   identifiants aléatoires. L'extension n'y ajoute ni adresse de page, ni nom de navigateur.
+
+## Ce que l'extension écrit sur le disque
+
+L'extension n'écrit vos données que chiffrées : le brouillon et l'archive. Elle demande aussi au
+navigateur de ne pas retenir ce que vous saisissez. La mémoire du navigateur (échange, fichiers
+temporaires d'une grosse vidéo) reste gérée par le navigateur et votre système.
 
 ## Avec qui elles sont partagées
 
 L'extension ne les partage avec personne. Elle ne fait aucune requête réseau : pas de serveur, pas de
 compte, pas de mesure d'audience, pas de publicité. Elle ne vend ni ne transfère aucune donnée, et ne s'en
-sert ni pour juger d'une solvabilité ni pour prêter. Si vous remettez vous-même le fichier exporté, la
-personne qui le reçoit peut tout y lire : il n'est pas chiffré.
+sert ni pour juger d'une solvabilité ni pour prêter. Si vous remettez vous-même l'archive et sa
+phrase, la personne qui les reçoit peut tout y lire. Elle l'ouvre avec une page autonome qui déchiffre
+dans son navigateur, sans réseau ; si elle y enregistre le contenu, il est alors en clair sur son
+ordinateur.
 
 ## Effacer
 
 « Supprimer le brouillon sélectionné » efface un brouillon ; retirer votre accord ou désinstaller
 l'extension les efface tous.
 Les fichiers téléchargés se suppriment à la main.
+
+## Engagement
+
+L'usage des données respecte la politique du Chrome Web Store sur les données utilisateur, y compris ses
+exigences d'usage limité (« Limited Use »).
 
 ## Contact
 
@@ -134,22 +148,34 @@ Only to prepare the report that you review. No other use.
 - A draft exists only if you save it. It is kept in your browser profile, encrypted with AES-256-GCM using
   a key derived from your passphrase, which is not kept. It expires after 24 hours or 7 days and is erased
   at the next unlock.
-- The exported file is written only after you approve it, to your downloads folder, **unencrypted**. It
-  holds your text, the approved images and videos, timestamps and random identifiers. The extension adds
+- The exported archive is written only after you approve it, to your downloads folder, **encrypted**
+  with AES-256-GCM using a key derived from a passphrase that you type twice and send separately; it is not
+  kept. It holds your text, the approved images and videos, timestamps and random identifiers. The extension adds
   neither the page address nor the browser name.
+
+## What the extension writes to disk
+
+The extension writes your data only encrypted: the draft and the archive. It also asks the browser not to
+remember what you type. Browser memory (swapping, temporary files of a large video) stays in the hands of
+the browser and your system.
 
 ## Who it is shared with
 
 The extension shares it with nobody. It makes no network request: no server, account, analytics or
 advertising. It does not sell or transfer any data, and does not use it to assess creditworthiness or for
-lending. If you hand the exported file to someone yourself, they can read everything in it: it is not
-encrypted.
+lending. If you hand the archive and its passphrase to someone yourself, they can read everything in it.
+They open it with a standalone page that decrypts in their browser, without network; if they save the
+content there, it is then in clear on their computer.
 
 ## Deleting
 
 "Delete the selected draft" erases one draft; withdrawing your agreement or uninstalling the extension
 erases them all. Delete
 downloaded files by hand.
+
+## Commitment
+
+The use of data adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.
 
 ## Contact
 

@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contracts.libre-ai.fr/schemas/signalement-local-export.v1.schema.json",
-  "title": "Signalement local export v1 candidate",
+  "$id": "https://contracts.libre-ai.fr/schemas/issue-reporting-local-export.v1.schema.json",
+  "title": "Issue Reporting local export v1 candidate",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "payload", "approval", "exportedAt"],
   "properties": {
     "schemaVersion": {
-      "const": "libre-ai.signalement-local-export.v1"
+      "const": "libre-ai.issue-reporting-local-export.v1"
     },
     "payload": {
       "$ref": "#/$defs/payload"

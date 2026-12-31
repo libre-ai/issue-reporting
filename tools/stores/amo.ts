@@ -2,8 +2,8 @@
  * Submits the built Firefox package to addons.mozilla.org (API v5), waits for the signed file and
  * checks that it carries exactly the built package. Running it again resumes: a version already
  * submitted is never uploaded twice. No third-party code runs next to the API secret.
- *   AMO_API_KEY=… AMO_API_SECRET=… AMO_CHANNEL=listed|unlisted \
- *     bun tools/stores/amo.ts <version> <built.zip> <source.zip> <signed.xpi>
+ * The version is listed in the public catalogue, which also delivers its updates.
+ *   AMO_API_KEY=… AMO_API_SECRET=… bun tools/stores/amo.ts <version> <built.zip> <source.zip>
  */
 import { createHmac, randomUUID } from "node:crypto";
 import { join } from "node:path";
@@ -20,7 +20,6 @@ interface Version {
 export interface Submission {
   key: string;
   secret: string;
-  channel: "listed" | "unlisted";
   version: string;
   built: Uint8Array<ArrayBuffer>;
   source: Uint8Array<ArrayBuffer>;
@@ -31,7 +30,7 @@ export interface Submission {
   attempts: number;
 }
 
-export type Outcome = { state: "pending" } | { state: "signed"; xpi: Uint8Array<ArrayBuffer> };
+export type Outcome = { state: "pending" } | { state: "signed" };
 
 /** A token per request, valid for one minute. */
 function token(key: string, secret: string): string {
@@ -49,14 +48,10 @@ export async function signFirefox(input: Submission): Promise<Outcome> {
   const manifestBytes = unzip(input.built).get("manifest.json");
   const manifest = JSON.parse(new TextDecoder().decode(manifestBytes)) as {
     version: string;
-    browser_specific_settings: { gecko: { id: string; update_url?: string } };
+    browser_specific_settings: { gecko: { id: string } };
   };
-  const { id, update_url } = manifest.browser_specific_settings.gecko;
+  const { id } = manifest.browser_specific_settings.gecko;
   if (manifest.version !== input.version) throw new Error("amo.version-mismatch");
-  if (input.channel === "unlisted" && !update_url)
-    throw new Error(
-      "amo.no-updates: an unlisted package without update_url would never update; add it before the first signature",
-    );
 
   const call = (url: string, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);
@@ -90,7 +85,7 @@ export async function signFirefox(input: Submission): Promise<Outcome> {
   if (!addonExists || !(await exists(versionUrl))) {
     const form = new FormData();
     form.set("upload", new Blob([input.built]), "issue-reporting.zip");
-    form.set("channel", input.channel);
+    form.set("channel", "listed");
     let upload = await json<{ uuid: string; processed: boolean; valid?: boolean }>(
       `${API}/upload/`,
       { method: "POST", body: form },
@@ -103,10 +98,9 @@ export async function signFirefox(input: Submission): Promise<Outcome> {
     if (!upload.valid) throw new Error(`amo.invalid: ${JSON.stringify(upload).slice(0, 4000)}`);
     if (addonExists) await send("POST", `${addon}versions/`, { upload: upload.uuid });
     else {
-      const listing = input.channel === "listed" ? input.metadata : { version: {} };
       await send("PUT", addon, {
-        ...listing,
-        version: { ...listing.version, upload: upload.uuid },
+        ...input.metadata,
+        version: { ...input.metadata.version, upload: upload.uuid },
       });
     }
   }
@@ -138,16 +132,15 @@ export async function signFirefox(input: Submission): Promise<Outcome> {
   const xpi = new Uint8Array(await response.arrayBuffer());
   const differences = signedPackageDifferences(input.built, xpi);
   if (differences.length) throw new Error(`amo.signed-differs: ${differences.join(", ")}`);
-  return { state: "signed", xpi };
+  return { state: "signed" };
 }
 
 if (import.meta.main) {
-  const [version, builtPath, sourcePath, output] = process.argv.slice(2);
-  const { AMO_API_KEY: key, AMO_API_SECRET: secret, AMO_CHANNEL: channel } = process.env;
-  if (!version || !builtPath || !sourcePath || !output)
-    throw new Error("amo.ts <version> <built.zip> <source.zip> <signed.xpi>");
-  if (!key || !secret || (channel !== "listed" && channel !== "unlisted"))
-    throw new Error("AMO_API_KEY, AMO_API_SECRET and AMO_CHANNEL are required");
+  const [version, builtPath, sourcePath] = process.argv.slice(2);
+  const { AMO_API_KEY: key, AMO_API_SECRET: secret } = process.env;
+  if (!version || !builtPath || !sourcePath)
+    throw new Error("amo.ts <version> <built.zip> <source.zip>");
+  if (!key || !secret) throw new Error("AMO_API_KEY and AMO_API_SECRET are required");
   const read = async (path: string) => new Uint8Array(await Bun.file(path).arrayBuffer());
   const metadata = (await Bun.file(
     join(import.meta.dir, "../../docs/store/amo-metadata.json"),
@@ -161,7 +154,6 @@ if (import.meta.main) {
   const outcome = await signFirefox({
     key,
     secret,
-    channel,
     version,
     built: await read(builtPath),
     source: await read(sourcePath),
@@ -176,6 +168,5 @@ if (import.meta.main) {
     );
     process.exit(1);
   }
-  await Bun.write(output, outcome.xpi);
   console.log("Signed, and it carries exactly the built package.");
 }

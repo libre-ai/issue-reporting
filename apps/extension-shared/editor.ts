@@ -5,7 +5,9 @@ import {
   type ExportReview,
   type ReviewedMedia,
 } from "../../packages/domain/export.ts";
+import { sealArchive } from "../../packages/domain/sealed.ts";
 import { IndexedDbStore } from "../../packages/draft-storage/indexeddb.ts";
+import { PASSPHRASE } from "../../packages/draft-storage/passphrase.ts";
 import { type Attachment, DraftVault } from "../../packages/draft-storage/vault.ts";
 import { decodeCapture, editPng, Recording } from "./browser-media.ts";
 import { consentGranted, WITHDRAWAL_CHANNEL } from "./consent.ts";
@@ -27,6 +29,7 @@ function element<T extends HTMLElement>(id: string): T {
   if (!value) throw new Error("Élément manquant");
   return value as T;
 }
+const ARCHIVE_NAME = "issue-reporting-dossier.enc";
 const input = (id: string) => element<HTMLInputElement | HTMLTextAreaElement>(id);
 const fields = ["expected", "observed", "application", "environment", "steps"];
 const urls = new Map<string, string>();
@@ -173,6 +176,10 @@ function showConsent(granted: boolean): void {
   element("workspace").hidden = !granted;
   element("consent-missing").hidden = granted;
 }
+function clearArchivePassphrase(): void {
+  input("archive-passphrase").value = "";
+  input("archive-passphrase-confirm").value = "";
+}
 function bind(id: string, action: () => Promise<void> | void) {
   element(id).addEventListener("click", async () => {
     if (!consented) return;
@@ -225,6 +232,7 @@ function clear() {
   createdAt = utc();
   capturedAt = utc();
   input("passphrase-confirm").value = "";
+  clearArchivePassphrase();
   unsaved.reset();
 }
 for (const id of [...fields, "retention", "audio", "video-reviewed", "audio-reviewed"])
@@ -735,16 +743,35 @@ bind("export", async () => {
     refuse("cochez « J’ai relu les textes et chaque pixel du média » avant de télécharger.");
     return;
   }
+  const phrase = input("archive-passphrase").value;
+  if (phrase.length < PASSPHRASE.min || phrase.length > PASSPHRASE.max) {
+    refuse("la phrase secrète de l’archive doit compter de 12 à 1 024 caractères.");
+    return;
+  }
+  if (input("archive-passphrase-confirm").value !== phrase) {
+    refuse("les deux saisies de la phrase secrète de l’archive doivent être identiques.");
+    return;
+  }
+  clearArchivePassphrase();
   const epoch = generation;
-  const bytes = await review.toZip();
+  // The reviewed ZIP exists in memory only: what reaches the disk is already encrypted.
+  const zip = await review.toZip();
+  let sealed: Uint8Array<ArrayBuffer>;
+  try {
+    sealed = await sealArchive(zip, phrase);
+  } finally {
+    zip.fill(0);
+  }
   if (epoch !== generation) return;
-  const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+  const url = URL.createObjectURL(new Blob([sealed], { type: "application/octet-stream" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "issue-reporting-dossier.zip";
+  link.download = ARCHIVE_NAME;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  status("Téléchargement de l’export approuvé déclenché : issue-reporting-dossier.zip.");
+  status(
+    `Téléchargement de l’archive chiffrée déclenché : ${ARCHIVE_NAME}. Transmettez la phrase secrète à part. Pour l’ouvrir : la page issue-reporting-open.html du projet, sans extension.`,
+  );
 });
 /** From the first click or key, the browser's own confirmation protects the capture. */
 function releaseOnFirstTouch(release: () => void) {

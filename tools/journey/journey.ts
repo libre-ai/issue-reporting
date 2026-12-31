@@ -7,13 +7,14 @@
  * the screenshots of the store listings at the size the stores ask for.
  */
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { readZip } from "../../packages/domain/zip";
 import { DEFAULT_BINARIES } from "./browsers";
 import { chromeDriver } from "./chrome";
+import { clearCopies } from "./disk";
 import { type Driver, waitFor } from "./driver";
 import { firefoxDriver } from "./firefox";
 import { FIXTURE_ORIGIN, startProxy } from "./proxy";
@@ -26,6 +27,9 @@ const DEMO_PAGE = join(import.meta.dir, "demo/index.html");
 const out = resolve(options.get("out") ?? join(root, "test-results/journey"));
 const only = options.get("browser");
 const PHRASE = "phrase synthetique du parcours";
+const ARCHIVE_PHRASE = "phrase synthetique de l'archive";
+const ARCHIVE = "issue-reporting-dossier.enc";
+const OPEN_PAGE = "issue-reporting-open.html";
 const STATEMENTS = {
   expected: "Le panier compte un article",
   observed: "Le panier compte deux articles",
@@ -76,15 +80,6 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
     "/": { type: "text/html; charset=utf-8", body: await Bun.file(DEMO_PAGE).text() },
   });
   // The browser gets its own HOME and no session bus: nothing reaches the user's desktop.
-  const env = {
-    PATH: process.env.PATH ?? "/usr/bin:/bin",
-    HOME: work,
-    DISPLAY: display,
-    XDG_RUNTIME_DIR: work,
-    DBUS_SESSION_BUS_ADDRESS: "disabled:",
-    LANG: "fr_FR.UTF-8",
-    MOZ_ENABLE_WAYLAND: "0",
-  };
   const binary = resolve(
     process.env[browser === "chrome" ? "CHROME_BINARY" : "FIREFOX_BINARY"] ??
       DEFAULT_BINARIES[browser],
@@ -105,6 +100,20 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
       "The extension is installed and removed by the automation protocol, not through the browser screens docs/INSTALL.md describes. Only a person can prove that someone installs and completes the journey without help.",
     steps: [] as { step: string; verdict: "pass" | "fail"; detail: string; screenshot: string }[],
   };
+  // Each browser gets its own HOME and no session bus: nothing reaches the user's desktop.
+  async function start(directory: string): Promise<Driver> {
+    const env = environment(directory, display);
+    return browser === "chrome"
+      ? chromeDriver({ binary, work: directory, proxyPort: proxy.port, env })
+      : firefoxDriver({
+          binary,
+          geckodriver: resolve(process.env.GECKODRIVER_BINARY ?? DEFAULT_BINARIES.geckodriver),
+          work: directory,
+          proxyPort: proxy.port,
+          env,
+        });
+  }
+  const env = environment(work, display);
   let driver: Driver | undefined;
   async function step(name: string, work: () => Promise<string>) {
     let verdict: "pass" | "fail" = "pass";
@@ -150,17 +159,8 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
     console.info(`${browser} ${verdict.toUpperCase()} ${name}: ${detail}`);
   }
   try {
-    driver =
-      browser === "chrome"
-        ? await chromeDriver({ binary, work, proxyPort: proxy.port, env })
-        : await firefoxDriver({
-            binary,
-            geckodriver: resolve(process.env.GECKODRIVER_BINARY ?? DEFAULT_BINARIES.geckodriver),
-            work,
-            proxyPort: proxy.port,
-            env,
-          });
-    await play(driver, step, zip, work, report);
+    driver = await start(work);
+    const reviewed = await play(driver, step, zip, work, report);
     const requests = await driver.requests();
     await Bun.write(
       join(directory, "requests-pages.jsonl"),
@@ -183,6 +183,26 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
       ].sort();
       return `no network request from an extension page; refused requests of the browser itself or of the fixture tab: ${hosts.join(", ") || "none"}`;
     });
+    report.browserVersion = await driver.version();
+    await driver.close();
+    driver = undefined;
+    await Bun.sleep(2000);
+    await step("no-clear-copy-after-closing", () =>
+      searchDisk(work, reviewed, "after closing the browser"),
+    );
+    const other = await mkdtemp(join(tmpdir(), `issue-reporting-recipient-${browser}-`));
+    try {
+      driver = await start(other);
+      await receive(driver, step, other, join(work, `${browser}-downloads`, ARCHIVE), {
+        packages: packages as string,
+        reviewed,
+      });
+    } finally {
+      await driver?.close();
+      driver = undefined;
+      await Bun.sleep(2000);
+      await rm(other, { recursive: true, force: true, maxRetries: 5 });
+    }
   } catch (error) {
     report.steps.push({
       step: "driver",
@@ -192,7 +212,7 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
     });
     console.error(error);
   } finally {
-    report.browserVersion = (await driver?.version()) ?? "unknown";
+    if (driver) report.browserVersion = await driver.version();
     await driver?.close();
     proxy.stop();
     await Bun.write(
@@ -207,10 +227,129 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
   return report.steps.length > 0 && report.steps.every((s) => s.verdict === "pass");
 }
 
+/** What the person approved on screen: what the recipient must read, byte for byte. */
+interface Reviewed {
+  markdown: string;
+  manifest: string;
+  imageSha256: string;
+}
+
+function environment(home: string, display: string): Record<string, string> {
+  return {
+    PATH: process.env.PATH ?? "/usr/bin:/bin",
+    HOME: home,
+    DISPLAY: display,
+    XDG_RUNTIME_DIR: home,
+    DBUS_SESSION_BUS_ADDRESS: "disabled:",
+    LANG: "fr_FR.UTF-8",
+    MOZ_ENABLE_WAYLAND: "0",
+  };
+}
+
+const sha256 = (bytes: Uint8Array | string) =>
+  new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+
+/** After the browser has closed: its profile, caches, session files and downloads. */
+async function searchDisk(work: string, reviewed: Reviewed, when: string): Promise<string> {
+  // A planted copy proves that the search can find one.
+  const control = "control text planted for the disk search";
+  await Bun.write(join(work, "planted-control"), Buffer.from(control, "utf16le"));
+  const { found, files } = await clearCopies(
+    work,
+    [control, STATEMENTS.expected, STATEMENTS.observed],
+    [reviewed.imageSha256],
+  );
+  if (!found.includes("planted-control")) throw new Error("The search found nothing: it is broken");
+  const copies = found.filter((path) => path !== "planted-control");
+  if (copies.length) throw new Error(`Clear copies on disk: ${copies.join(", ")}`);
+  return `${files} files searched ${when}: no typed statement and no approved image in clear`;
+}
+
+/** The recipient: a new profile, no extension, the standalone page opened from a file. */
+async function receive(
+  driver: Driver,
+  step: Step,
+  work: string,
+  archive: string,
+  from: { packages: string; reviewed: Reviewed },
+) {
+  const value = async <T>(expression: string) => (await driver.evaluate(expression)) as T;
+  const page = join(work, OPEN_PAGE);
+  const received = join(work, ARCHIVE);
+  const status = (text: string) =>
+    waitFor(
+      async () =>
+        await value<boolean>(
+          `document.getElementById('status')?.textContent.includes(${JSON.stringify(text)})`,
+        ),
+      `status "${text}"`,
+    );
+  async function open(phrase: string) {
+    await driver.chooseFile("archive", received);
+    await driver.evaluate(
+      `(document.getElementById('passphrase').value = ${JSON.stringify(phrase)}, document.getElementById('open').click(), true)`,
+    );
+  }
+  await step("recipient-opens-without-extension", async () => {
+    await copyFile(join(from.packages, OPEN_PAGE), page);
+    await copyFile(archive, received);
+    await driver.openPage(`file://${page}`);
+    await open("another passphrase entirely");
+    await status("Impossible d’ouvrir");
+    if (await value<boolean>("!document.getElementById('content').hidden"))
+      throw new Error("A wrong passphrase showed content");
+    await open(ARCHIVE_PHRASE);
+    await status("Archive ouverte");
+    const readme = await value<string>("document.getElementById('readme').textContent");
+    const manifest = await value<string>("document.getElementById('manifest').textContent");
+    if (readme !== from.reviewed.markdown || manifest !== from.reviewed.manifest)
+      throw new Error("The recipient does not read what was approved");
+    await waitFor(
+      async () => await value<boolean>("document.querySelector('#media img')?.naturalWidth > 0"),
+      "image shown",
+    );
+    return "wrong passphrase refused; the right one shows the approved text, manifest and image";
+  });
+  await step("recipient-content-identical", async () => {
+    await driver.evaluate("(document.getElementById('save').click(), true)");
+    const downloads = join(work, `${driver.browser}-downloads`);
+    const zip = join(downloads, "issue-reporting-dossier.zip");
+    await waitFor(async () => Bun.file(zip).size > 0, "saved ZIP");
+    const verify = Bun.spawnSync([
+      process.execPath,
+      join(root, "tools/contracts/verify-export.ts"),
+      zip,
+    ]);
+    if (verify.exitCode !== 0) throw new Error(`Verifier rejected: ${verify.stdout}`);
+    const files = readZip(new Uint8Array(await Bun.file(zip).arrayBuffer()));
+    const text = (path: string) =>
+      new TextDecoder().decode(files.find((file) => file.path === path)?.bytes);
+    const image = files.find((file) => file.path.endsWith(".png"))?.bytes ?? new Uint8Array();
+    if (
+      text("README.md") !== from.reviewed.markdown ||
+      text("manifest.json") !== from.reviewed.manifest ||
+      sha256(image) !== from.reviewed.imageSha256
+    )
+      throw new Error("The saved files differ from what was approved");
+    const requests = (await driver.requests()).filter(
+      (r) => r.initiator.startsWith("file:") && /^(https?|wss?):/.test(r.url),
+    );
+    if (requests.length) throw new Error(`The page made requests: ${requests[0]?.url}`);
+    return `verified ZIP, identical to the approved bytes: ${files.map((f) => f.path).join(", ")}; no request from the page`;
+  });
+}
+
 type Step = (name: string, work: () => Promise<string>) => Promise<void>;
 type Point = { x: number; y: number };
 
-async function play(driver: Driver, step: Step, zip: string, work: string, report: object) {
+async function play(
+  driver: Driver,
+  step: Step,
+  zip: string,
+  work: string,
+  report: object,
+): Promise<Reviewed> {
+  const reviewed: Reviewed = { markdown: "", manifest: "", imageSha256: "" };
   const value = async <T>(expression: string) => (await driver.evaluate(expression)) as T;
   const status = (text: string) =>
     waitFor(
@@ -424,29 +563,45 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
     return "review shows the masked image";
   });
   await step("export", async () => {
+    reviewed.markdown = await value<string>("document.getElementById('markdown').textContent");
+    reviewed.manifest = await value<string>("document.getElementById('manifest').textContent");
+    // The manifest names the digest of the approved image: the extension page forbids `fetch`.
+    const manifest = JSON.parse(reviewed.manifest) as {
+      payload: { files: { path: string; sha256: string }[] };
+    };
+    reviewed.imageSha256 =
+      manifest.payload.files.find((f) => f.path.endsWith(".png"))?.sha256 ?? "";
+    if (!reviewed.imageSha256) throw new Error("No image in the approved manifest");
     await press("approved");
+    await fill("archive-passphrase", ARCHIVE_PHRASE);
+    await fill("archive-passphrase-confirm", `${ARCHIVE_PHRASE} x`);
+    await press("export");
+    await status("identiques");
+    const downloads = join(work, `${driver.browser}-downloads`);
+    if ((await readdir(downloads)).length)
+      throw new Error("Something was written despite the typo");
+    await fill("archive-passphrase-confirm", ARCHIVE_PHRASE);
     await press("export");
     await status("Téléchargement");
-    const downloads = join(work, `${driver.browser}-downloads`);
-    await waitFor(
-      async () => (await readdir(downloads)).includes("issue-reporting-dossier.zip"),
-      "download",
+    await waitFor(async () => (await readdir(downloads)).includes(ARCHIVE), "download");
+    await waitFor(async () => (await readdir(downloads)).length === 1, "only the archive");
+    const bytes = new Uint8Array(await Bun.file(join(downloads, ARCHIVE)).arrayBuffer());
+    const clear = [STATEMENTS.observed, "README.md", "PNG"].filter((text) =>
+      Buffer.from(bytes).includes(text),
     );
-    const bytes = new Uint8Array(
-      await Bun.file(join(downloads, "issue-reporting-dossier.zip")).arrayBuffer(),
-    );
-    const verify = Bun.spawnSync([
-      process.execPath,
-      join(root, "tools/contracts/verify-export.ts"),
-      join(downloads, "issue-reporting-dossier.zip"),
-    ]);
-    if (verify.exitCode !== 0) throw new Error(`Verifier rejected: ${verify.stdout}`);
-    const files = readZip(bytes);
-    const readme = new TextDecoder().decode(files.find((f) => f.path === "README.md")?.bytes);
-    if (!readme.includes("l'extension n'envoie rien"))
-      throw new Error("The archive does not say that nothing was sent");
-    Object.assign(report, { export: { files: files.map((f) => f.path), verifier: "valid" } });
-    return `issue-reporting-dossier.zip verified: ${files.map((f) => f.path).join(", ")}`;
+    if (clear.length) throw new Error(`The archive shows its content: ${clear.join(", ")}`);
+    Object.assign(report, { export: { file: ARCHIVE, bytes: bytes.length } });
+    return `two entries required; ${ARCHIVE} written, nothing readable in it`;
+  });
+  await step("no-clear-copy-while-running", async () => {
+    // Session files are written periodically (every second here, see the Firefox preferences).
+    await Bun.sleep(5000);
+    if (driver.browser === "firefox") {
+      const session = await clearCopies(work, ["fixture.test"], []);
+      if (!session.found.some((path) => path.includes("sessionstore")))
+        throw new Error("No session file read: the compressed files are not being searched");
+    }
+    return searchDisk(work, reviewed, "with the browser running");
   });
   await step("lock-erases-and-leaves-without-asking", async () => {
     await press("lock");
@@ -524,6 +679,7 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
     return "drafts deleted, capture refused, the open review tab is wiped";
   });
   await step("uninstall", () => driver.uninstall());
+  return reviewed;
 }
 
 const display = await startDisplay();

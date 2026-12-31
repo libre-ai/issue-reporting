@@ -2,9 +2,9 @@
   "schemaVersion": "libre-ai.schema-fixtures.v1",
   "cases": [
     {
-      "schema": "signalement-local-export.v1.schema.json",
+      "schema": "issue-reporting-local-export.v1.schema.json",
       "valid": {
-        "schemaVersion": "libre-ai.signalement-local-export.v1",
+        "schemaVersion": "libre-ai.issue-reporting-local-export.v1",
         "payload": {
           "dossierId": "dossier-synthetic",
           "dossierRevision": 1,

@@ -62,12 +62,11 @@ const run = (world: World, over: Partial<Parameters<typeof signFirefox>[0]> = {}
   const result = signFirefox({
     key: "user:1:1",
     secret: "s",
-    channel: "listed",
     version: "0.1.0",
     built,
     source: new Uint8Array([1]),
     metadata: {
-      name: { fr: "Signalement" },
+      name: { fr: "Issue Reporting" },
       version: { custom_license: { name: { "en-US": "x" } } },
     },
     fetch: fake.fetcher,
@@ -80,11 +79,11 @@ const run = (world: World, over: Partial<Parameters<typeof signFirefox>[0]> = {}
 
 test("a first listed submission creates the add-on, attaches the source and checks the file", async () => {
   const { fake, result } = run({ addon: false, version: false, status: "public" });
-  expect(await result).toEqual({ state: "signed", xpi: signed });
+  expect(await result).toEqual({ state: "signed" });
   expect(fake.calls).toContain(`PUT /api/v5/addons/addon/${ADDON}/`);
   expect(fake.calls).toContain(`PATCH /api/v5/addons/addon/${ADDON}/versions/0.1.0/`);
   expect(fake.bodies[0]).toEqual({
-    name: { fr: "Signalement" },
+    name: { fr: "Issue Reporting" },
     version: { custom_license: { name: { "en-US": "x" } }, upload: "u1" },
   });
 });
@@ -120,13 +119,12 @@ test("the token never leaves Mozilla", async () => {
   await expect(result).rejects.toThrow("amo.download-host");
 });
 
-test("a rejected version, a wrong version or an unlisted package without updates stops", async () => {
+test("a rejected version or a wrong version number stops", async () => {
   await expect(run({ addon: true, version: true, status: "disabled" }).result).rejects.toThrow(
     "amo.disabled",
   );
   const world = { addon: false, version: false, status: "public" };
-  await expect(run(world, { version: "0.2.0" }).result).rejects.toThrow("amo.version-mismatch");
-  const unlisted = run(world, { channel: "unlisted" });
-  await expect(unlisted.result).rejects.toThrow("update_url");
-  expect(unlisted.fake.calls).toEqual([]);
+  const wrong = run(world, { version: "0.2.0" });
+  await expect(wrong.result).rejects.toThrow("amo.version-mismatch");
+  expect(wrong.fake.calls).toEqual([]);
 });

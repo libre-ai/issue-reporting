@@ -1,7 +1,7 @@
 import Ajv2020 from "ajv/dist/2020";
 import standaloneCode from "ajv/dist/standalone";
 import addFormats from "ajv-formats";
-import schema from "../../vendor/contracts/contracts/schemas/signalement-local-export.v1.schema.json";
+import schema from "../../vendor/contracts/contracts/schemas/issue-reporting-local-export.v1.schema.json";
 
 export function generatedValidator(): string {
   const ajv = new Ajv2020({

@@ -30,8 +30,6 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment: stores
-    outputs:
-      signed: ${{ steps.gate.outputs.active }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -52,7 +50,6 @@ jobs:
         env:
           AMO_API_KEY_SET: ${{ secrets.AMO_API_KEY != '' }}
           AMO_API_SECRET_SET: ${{ secrets.AMO_API_SECRET != '' }}
-          AMO_CHANNEL: ${{ vars.AMO_CHANNEL }}
         run: bun tools/stores/gate.ts firefox
       - name: Take the published package and its sources
         if: steps.gate.outputs.active == 'true'
@@ -62,7 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
-            --pattern "issue-reporting-*-$VERSION.zip" --pattern SHA256SUMS
+            --pattern "issue-reporting-*-$VERSION.zip" --pattern issue-reporting-open.html --pattern SHA256SUMS
           (cd "$RUNNER_TEMP/release" && sha256sum --check --strict SHA256SUMS)
           git archive --format=zip --output="$RUNNER_TEMP/source.zip" "v$VERSION"
       - name: Submit to Mozilla and compare the signed file with the package
@@ -70,35 +67,10 @@ jobs:
         env:
           AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
           AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
-          AMO_CHANNEL: ${{ vars.AMO_CHANNEL }}
           VERSION: ${{ inputs.version }}
         run: |
           bun tools/stores/amo.ts "$VERSION" "$RUNNER_TEMP/release/issue-reporting-firefox-$VERSION.zip" \
-            "$RUNNER_TEMP/source.zip" "$RUNNER_TEMP/issue-reporting-firefox-$VERSION-signed.xpi"
-      - if: steps.gate.outputs.active == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: signed-firefox
-          path: ${{ runner.temp }}/issue-reporting-firefox-${{ inputs.version }}-signed.xpi
-          if-no-files-found: error
-
-  # Apart from the signing job, so that no job holds both the Mozilla secret and a write token.
-  attach:
-    name: Attach the signed file to the release
-    needs: firefox
-    if: needs.firefox.outputs.signed == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: signed-firefox
-          path: signed
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
-        run: gh release upload "v$VERSION" signed/*.xpi --repo "$GITHUB_REPOSITORY" --clobber
+            "$RUNNER_TEMP/source.zip"
 
   chrome:
     name: Chrome Web Store submission
@@ -133,7 +105,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
-            --pattern "issue-reporting-*-$VERSION.zip" --pattern SHA256SUMS
+            --pattern "issue-reporting-*-$VERSION.zip" --pattern issue-reporting-open.html --pattern SHA256SUMS
           (cd "$RUNNER_TEMP/release" && sha256sum --check --strict SHA256SUMS)
       # Staged publication: an accepted version stays private until the owner publishes it.
       - name: Upload exactly that package and submit it for review

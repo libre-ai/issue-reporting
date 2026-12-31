@@ -1,6 +1,6 @@
 {
   "manifest": {
-    "schemaVersion": "libre-ai.signalement-local-export.v1",
+    "schemaVersion": "libre-ai.issue-reporting-local-export.v1",
     "payload": {
       "dossierId": "dossier-synthetic",
       "dossierRevision": 1,

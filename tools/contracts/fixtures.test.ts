@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import validate from "../../packages/domain/schema-validator.js";
-import fixtures from "../../vendor/contracts/contracts/fixtures/signalement-local-export-v1/schema-fixtures.json";
-import synthetic from "../../vendor/contracts/contracts/fixtures/signalement-local-export-v1/synthetic.json";
+import fixtures from "../../vendor/contracts/contracts/fixtures/issue-reporting-local-export-v1/schema-fixtures.json";
+import synthetic from "../../vendor/contracts/contracts/fixtures/issue-reporting-local-export-v1/synthetic.json";
 import { canonicalJson } from "../../vendor/contracts/tools/quality/authorized-execution.ts";
-import { localExportFailures } from "../../vendor/contracts/tools/quality/signalement-local-export-v1.ts";
+import { localExportFailures } from "../../vendor/contracts/tools/quality/issue-reporting-local-export-v1.ts";
 
 type Mutation = { name: string; path: string; value?: unknown; remove?: boolean };
 

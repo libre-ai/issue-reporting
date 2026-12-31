@@ -24,11 +24,11 @@ Chrome la lit dans le manifeste (132 caractères au plus) :
 
 Firefox (250 caractères au plus), français :
 
-> Décrivez un problème constaté sur une page web : capture, masquage des zones sensibles, relecture, puis un fichier ZIP que vous remettez vous-même. Rien n'est envoyé. Version expérimentale.
+> Décrivez un problème constaté sur une page web : capture, masquage, relecture, puis une archive chiffrée que vous remettez vous-même, avec sa phrase à part. Rien n'est envoyé. Version expérimentale.
 
 Anglais :
 
-> Describe a problem seen on a web page: capture, mask sensitive areas, review, then get a ZIP file that you hand over yourself. Nothing is sent. Experimental. The interface is in French only.
+> Describe a problem seen on a web page: capture, mask, review, then hand over an encrypted archive yourself, passphrase sent apart. Nothing is sent. Experimental. The interface is in French only.
 
 ## Description longue, français
 
@@ -39,7 +39,7 @@ Issue Reporting sert à décrire un problème constaté sur une page web et à r
 - vidéo d'une source que vous choisissez, sans le son par défaut ;
 - masquage, recadrage et encadrement avant tout export ;
 - brouillons chiffrés par votre phrase secrète, conservés 24 heures ou 7 jours ;
-- fichier issue-reporting-dossier.zip, après relecture et approbation.
+- archive chiffrée par une phrase secrète, après relecture et approbation ; le destinataire l'ouvre avec une page autonome du projet, sans rien installer.
 
 L'extension n'envoie rien : ni serveur, ni ticket, ni synchronisation. Elle ne collecte ni journal réseau, ni contenu de requête, ni cookie. Elle ne repère pas les données sensibles à votre place : la capture montre tout ce qui était visible. Elle ne reproduit pas le problème et ne valide aucun correctif.
 
@@ -57,7 +57,7 @@ The interface is in French only.
 - records a video of a source you choose, without sound by default;
 - masks, crops and frames before any export;
 - keeps drafts encrypted with your passphrase, for 24 hours or 7 days;
-- produces issue-reporting-dossier.zip after you reviewed and approved it.
+- produces an archive encrypted with a passphrase, after you reviewed and approved it; the recipient opens it with a standalone page of the project, without installing anything.
 
 The extension sends nothing: no server, no ticket, no synchronisation. It collects no network log, request body or cookie. It does not find sensitive data for you: the capture shows everything that was visible. It does not reproduce the problem and validates no fix.
 

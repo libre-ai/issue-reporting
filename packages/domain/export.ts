@@ -95,6 +95,7 @@ export async function buildReview(input: ExportInput, reviewedAt: string): Promi
     "- Cette archive contient : ce texte (README.md), manifest.json (déclarations et empreintes) et, dans media/, les images et vidéos que vous avez approuvées, s'il y en a.",
     "- Elle n'a été envoyée à personne : l'extension n'envoie rien.",
     "- C'est vous qui la remettez, à qui vous voulez.",
+    "- Elle a été exportée chiffrée par une phrase secrète, transmise à part. Une fois déchiffrée, ses fichiers sont en clair : conservez-les en conséquence.",
     "",
     "## Expected — user statement",
     escapeText(snapshot.expected),
@@ -199,7 +200,7 @@ export async function buildReview(input: ExportInput, reviewedAt: string): Promi
     files: descriptors,
   };
   const manifestValue = {
-    schemaVersion: "libre-ai.signalement-local-export.v1",
+    schemaVersion: "libre-ai.issue-reporting-local-export.v1",
     payload,
     approval: { target: "local-export", payloadDigest: "0".repeat(64), approvedAt: reviewedAt },
     exportedAt: reviewedAt,

@@ -31,9 +31,6 @@ export function gate(
       message: `${label} is inactive: ${missing.join(", ")} not set in the environment \`stores\`. Nothing was sent to ${vendor}.`,
     };
   if (missing.length) throw new Error(`${label} is half configured: ${missing.join(", ")} missing`);
-  // Listed or unlisted commits the public name differently: no default.
-  if (store === "firefox" && env.AMO_CHANNEL !== "listed" && env.AMO_CHANNEL !== "unlisted")
-    throw new Error("The variable AMO_CHANNEL must be `listed` or `unlisted`");
   return { active: true, message: `${label} is active.` };
 }
 

@@ -54,7 +54,7 @@ Windows et macOS n'ont pas été essayés.
 ## Ce qui a été essayé, et ce que cela ne prouve pas
 
 Un parcours automatisé est joué dans Chrome et Firefox sous Linux (capture, masquage, brouillon,
-export, retrait). **Il n'installe pas l'extension par les écrans du navigateur décrits ici : le
+archive, ouverture par la page autonome, retrait). **Il n'installe pas l'extension par les écrans du navigateur décrits ici : le
 protocole d'automatisation le fait à la place.** Il ne prouve donc pas que vous réussirez à
 l'installer en suivant cette page. Seule une personne qui le fait peut le prouver, et aucune personne
 extérieure au projet ne l'a encore fait.
@@ -65,11 +65,11 @@ extérieure au projet ne l'a encore fait.
 - enregistre une vidéo de la source que vous choisissez, sans le son par défaut ;
 - permet de masquer, recadrer et encadrer avant tout export ;
 - garde des brouillons chiffrés par votre phrase secrète, 24 heures ou 7 jours ;
-- produit un fichier `issue-reporting-dossier.zip` après que vous l'avez relu et approuvé.
+- produit une archive chiffrée, `issue-reporting-dossier.enc`, après que vous l'avez relue et approuvée.
 
 ## Ce qu'elle ne fait pas
 
-- elle n'envoie rien : ni serveur, ni ticket, ni synchronisation. Vous transmettez le fichier vous-même ;
+- elle n'envoie rien : ni serveur, ni ticket, ni synchronisation. Vous transmettez le fichier et sa phrase vous-même ;
 - elle ne collecte ni journal réseau, ni contenu de requête, ni cookie ;
 - elle ne repère pas les données sensibles à votre place : la capture montre tout ce qui était visible ;
 - elle ne reproduit pas le problème et ne valide aucun correctif.
@@ -154,10 +154,12 @@ fichier. Vos brouillons sont retrouvés. Si au contraire vous cliquez **Supprime
    oubliée.
 6. Cliquez **Préparer la revue exacte**. Relisez le texte et l'image affichés : c'est exactement ce
    que contiendra le fichier.
-7. Cochez « J'ai relu les textes et chaque pixel du média… », puis **Approuver et télécharger
-   l'export**. `issue-reporting-dossier.zip` arrive dans votre dossier de téléchargements. Son fichier
-   `README.md` dit ce que contient l'archive. L'extension ne l'envoie à personne : vous la remettez à
-   qui vous voulez. Télécharger l'export n'enregistre pas de brouillon : fermer l'onglet demande
+7. Cochez « J'ai relu les textes et chaque pixel du média… ». Saisissez **deux fois** une phrase secrète
+   pour l'archive (12 caractères au moins, différente de celle de vos brouillons), puis **Approuver et
+   télécharger l'archive chiffrée**. `issue-reporting-dossier.enc` arrive dans votre dossier de
+   téléchargements. L'extension ne l'envoie à personne : vous remettez le fichier à qui vous voulez, et la
+   phrase **à part**, par un autre moyen (au téléphone si le fichier part par courriel). Une phrase oubliée
+   rend l'archive illisible. Télécharger l'archive n'enregistre pas de brouillon : fermer l'onglet demande
    encore confirmation.
 
 Pour reprendre un brouillon : icône Issue Reporting, **Créer ou reprendre un brouillon**, phrase,
@@ -168,13 +170,29 @@ navigateur, **Arrêter**. Glissez sur la vidéo (au-dessus des commandes de lect
 zone, ajoutez-la comme masque, **Réencoder et assainir la vidéo**, lisez-la jusqu'au bout sans sauter,
 puis cochez la relecture. Un masque vidéo reste à la même place pendant toute la durée.
 
+## Ouvrir une archive reçue
+
+Il n'y a rien à installer. La page [`issue-reporting-open.html`](issue-reporting-open.html) déchiffre
+l'archive dans votre navigateur et n'envoie rien.
+
+1. Enregistrez la page sur votre ordinateur : sur la page de la version, sous « Assets », ou dans le
+   dépôt avec le bouton de téléchargement du fichier brut.
+2. Ouvrez-la (double-clic).
+3. Choisissez le fichier `.enc` reçu, saisissez la phrase transmise à part, **Ouvrir**.
+
+La page affiche le texte, les images et les vidéos sans rien écrire sur votre disque. **Enregistrer le ZIP
+en clair** écrit le contenu non chiffré : ne le faites que si vous en avez besoin, puis supprimez-le.
+
+N'ouvrez pas une page « de déchiffrement » jointe à un message : prenez celle du projet. Essayé sous Linux
+avec Chrome 159 et Firefox 162.
+
 ## Où sont vos données
 
 - Brouillons : dans le stockage du profil de votre navigateur, chiffrés. Ils ne quittent pas
   l'ordinateur. Ils expirent après 24 heures ou 7 jours ; un brouillon expiré est effacé au
   déverrouillage suivant.
-- Export : dans votre dossier de téléchargements, **non chiffré**. Toute personne qui a le fichier
-  le lit. Supprimez-le après l'avoir transmis.
+- Archive exportée : dans votre dossier de téléchargements, chiffrée. Qui a le fichier **et** la phrase
+  le lit. La résistance dépend de la phrase : une phrase courte ou courante se devine.
 - Rien d'autre : l'extension n'a pas le droit d'ouvrir de connexion réseau.
 
 ## Retirer votre accord

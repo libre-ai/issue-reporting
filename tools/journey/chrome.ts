@@ -186,6 +186,27 @@ export async function chromeDriver(options: {
       if (unzip.exitCode !== 0) throw new Error("Package did not unzip");
       extension = String((await cdp("Extensions.loadUnpacked", { path: unpacked })).id);
     },
+    async openPage(url) {
+      const { targetId } = await cdp("Target.createTarget", { url });
+      tab = await sessionOf(String(targetId));
+      await cdp("Target.activateTarget", { targetId });
+      await waitFor(
+        async () =>
+          (await evaluate(
+            "location.href !== 'about:blank' && document.readyState === 'complete'",
+          )) === true,
+        "page loaded",
+      );
+    },
+    async chooseFile(id, path) {
+      const reply = await cdp(
+        "Runtime.evaluate",
+        { expression: `document.getElementById('${id}')` },
+        tab,
+      );
+      const { objectId } = reply.result as { objectId: string };
+      await cdp("DOM.setFileInputFiles", { files: [path], objectId }, tab);
+    },
     async openFixture() {
       const { targetId } = await cdp("Target.createTarget", { url: `${FIXTURE_ORIGIN}/` });
       fixture = String(targetId);

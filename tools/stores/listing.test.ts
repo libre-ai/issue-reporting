@@ -37,12 +37,14 @@ test("every category declared to the Chrome Web Store is in the privacy policy",
   for (const category of declared) expect(english.toLowerCase()).toContain(category);
 });
 
-// The exported file is not encrypted and the owner has not decided what to do about it.
-test("the privacy policy claims no compliance with the store rules", async () => {
+// The limited-use statement holds because everything the extension writes is encrypted.
+test("the privacy policy states the encryption, the agreement and the limited use", async () => {
   const policy = await Bun.file(
     new URL("../../docs/store/privacy-policy.md", import.meta.url),
   ).text();
-  expect(policy).not.toMatch(/limited use|usage limité|adheres to|respecte la politique/iu);
+  for (const text of ["**chiffrée** en AES-256-GCM", "**encrypted**", "Limited Use"])
+    expect(policy).toContain(text);
+  expect(policy).not.toMatch(/non chiffré|unencrypted/u);
   expect(policy).toContain("## Votre accord");
   expect(policy).toContain("## Your agreement");
 });

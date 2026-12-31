@@ -44,7 +44,7 @@ const ajv = new Ajv2020({ strict: true, allErrors: true });
 addFormats(ajv);
 const validate = ajv.compile<Manifest>(
   await Bun.file(
-    new URL("../../contracts/schemas/signalement-local-export.v1.schema.json", import.meta.url),
+    new URL("../../contracts/schemas/issue-reporting-local-export.v1.schema.json", import.meta.url),
   ).json(),
 );
 function digest(bytes: string | Uint8Array): string {

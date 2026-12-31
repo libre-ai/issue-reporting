@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 
 import { readZip } from "../../packages/domain/zip";
 import { recipeEvidence, snapshotBuild } from "./evidence";
+import { FILL_ARCHIVE_PHRASE, openDownload } from "./open-download";
 import { popupRdpScript } from "./popup-rdp";
 
 const root = resolve(import.meta.dir, "../..");
@@ -346,10 +347,12 @@ try {
     return typeof reviewedHash === "string" && reviewedHash.length === 64;
   });
   await evaluate("document.getElementById('approved').checked=true;");
+  await evaluate(`${FILL_ARCHIVE_PHRASE};`);
   await click("export");
   await status("Téléchargement");
-  await waitFor(async () => (await readdir(output)).includes("issue-reporting-dossier.zip"));
+  await waitFor(async () => (await readdir(output)).includes("issue-reporting-dossier.enc"));
   const exportPath = join(output, "issue-reporting-dossier.zip");
+  await openDownload(join(output, "issue-reporting-dossier.enc"), exportPath);
   const verification = Bun.spawn(
     [process.execPath, join(root, "tools/contracts/verify-export.ts"), exportPath],
     { stdout: "pipe", stderr: "pipe" },

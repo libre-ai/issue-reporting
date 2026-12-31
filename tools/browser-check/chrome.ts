@@ -8,6 +8,7 @@ import { BROWSER_STARTUP_MS } from "../../apps/extension-shared/browser-check-wa
 import { readZip } from "../../packages/domain/zip";
 import { recipeEvidence, snapshotBuild } from "./evidence";
 import { waitForExtensionWorker } from "./extension-worker";
+import { FILL_ARCHIVE_PHRASE, openDownload } from "./open-download";
 import { type NativeQuotaPolicy, policyArgument, receiptFailures, receiptSummary } from "./receipt";
 
 // Without an explicit flag the native quota stays required, as before.
@@ -519,9 +520,14 @@ try {
     "(async()=>{const bytes=await (await fetch(document.getElementById('review-image').src)).arrayBuffer();return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),byte=>byte.toString(16).padStart(2,'0')).join('');})()",
   );
   await evaluate(session, "document.getElementById('approved').checked=true");
+  await evaluate(session, FILL_ARCHIVE_PHRASE);
   await click("export");
   await status("Téléchargement");
-  await waitFor(async () => (await readdir(output)).includes("issue-reporting-dossier.zip"));
+  await waitFor(async () => (await readdir(output)).includes("issue-reporting-dossier.enc"));
+  await openDownload(
+    join(output, "issue-reporting-dossier.enc"),
+    join(output, "issue-reporting-dossier.zip"),
+  );
   const verify = Bun.spawn(
     [
       process.execPath,

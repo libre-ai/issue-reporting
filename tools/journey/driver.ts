@@ -10,6 +10,10 @@ export interface Driver {
   /** Loads the extension from the built ZIP. */
   install(packageZip: string): Promise<void>;
   openFixture(): Promise<void>;
+  /** Opens any address in the current window: the recipient has no extension. */
+  openPage(url: string): Promise<void>;
+  /** Picks a file in a file input, as the file chooser would. */
+  chooseFile(id: string, path: string): Promise<void>;
   /** Opens the toolbar popup on the fixture tab. */
   openPopup(): Promise<void>;
   /** Value of a JavaScript expression in the open popup; strings, numbers and booleans only. */

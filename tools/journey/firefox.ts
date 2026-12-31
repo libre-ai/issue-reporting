@@ -78,6 +78,8 @@ export async function firefoxDriver(options: {
             "network.proxy.allow_hijacking_localhost": true,
             // Automation turns close confirmations off; a person has them on.
             "dom.disable_beforeunload": false,
+            // So that the disk search sees what session restore keeps.
+            "browser.sessionstore.interval": 1000,
             "browser.download.folderList": 2,
             "browser.download.dir": downloads,
             "browser.helperApps.neverAsk.saveToDisk": "application/zip",
@@ -155,6 +157,16 @@ export async function firefoxDriver(options: {
     async install(packageZip) {
       const id = await command("POST", "/moz/addon/install", { path: packageZip, temporary: true });
       if (id !== ADDON) throw new Error(`Unexpected add-on ${String(id)}`);
+    },
+    async openPage(url) {
+      await command("POST", "/url", { url });
+    },
+    async chooseFile(id, path) {
+      const element = (await command("POST", "/element", {
+        using: "css selector",
+        value: `#${id}`,
+      })) as Record<string, string>;
+      await command("POST", `/element/${element[ELEMENT]}/value`, { text: path });
     },
     async openFixture() {
       fixture = (await handles())[0] ?? "";

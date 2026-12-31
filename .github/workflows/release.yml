@@ -63,14 +63,14 @@ jobs:
           set -euo pipefail
           gh release create "v$VERSION" dist/packages/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Issue Reporting $VERSION" --notes-file "docs/releases/$VERSION.md"
+            --title "issue-reporting $VERSION" --notes-file "docs/releases/$VERSION.md"
 
   # Inactive, and says so, until the store secrets are set.
   stores:
     name: Browser stores
     needs: publish
     permissions:
-      contents: write
+      contents: read
     uses: ./.github/workflows/stores.yml
     with:
       version: ${{ inputs.version }}
