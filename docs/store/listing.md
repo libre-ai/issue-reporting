@@ -69,7 +69,7 @@ Experimental version. Do not use it to report a vulnerability or an exposed secr
 | Pièce | Source |
 | --- | --- |
 | icône 128×128 du magasin Chrome | `dist/extensions/chrome/icon-128.png`, après `bun run build:extensions` |
-| captures 1280×800 | `test-results/journey/<navigateur>/store/`, après `bun run journey` ; ou l'artefact `journey-evidence` d'une exécution de l'intégration continue |
+| captures 1280×800 | `test-results/journey/<navigateur>/store/`, après `bun run journey:browsers` (une fois : télécharge les navigateurs) puis `bun run journey`, sous Linux x86-64 avec `Xvfb`, ImageMagick, `bsdtar`, `ar`, `tar` et `rsvg-convert` ; ou l'artefact `journey-evidence` d'une exécution de l'intégration continue |
 
 Cinq captures par navigateur, dans l'ordre : ouverture, capture, masquage, description, revue avant
 export. La page montrée est fictive (`tools/journey/demo/index.html`).

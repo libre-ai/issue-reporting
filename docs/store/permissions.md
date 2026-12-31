@@ -23,11 +23,8 @@ téléchargement ordinaire.
   sensitive areas, review, and save a ZIP file. »
 - **Remote code** : non. La politique de sécurité du manifeste n'autorise que les scripts du paquet
   (`script-src 'self'`) et interdit toute connexion (`connect-src 'none'`).
-- **Data usage** : cocher « Website content » (la capture et la vidéo montrent le contenu choisi par la
-  personne, traité sur son poste) et la catégorie des contenus saisis si le tableau de bord en propose
-  une ; aucune autre. Les intitulés exacts se lisent dans le tableau de bord : les pages officielles lues
-  ne les listent pas. Certifier les trois déclarations : pas de vente ni de transfert à des tiers, pas
-  d'usage hors de la fonction unique, pas d'usage de solvabilité.
+- **Data usage** : la déclaration exacte est dans [`data-disclosure.md`](data-disclosure.md) : toutes les
+  catégories sont cochées.
 - **Privacy policy URL** :
   <https://github.com/libre-ai/issue-reporting/blob/main/docs/store/privacy-policy.md>
 

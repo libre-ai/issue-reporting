@@ -25,3 +25,14 @@ test("every permission of the manifest is justified", () => {
   for (const permission of extensionManifest("chrome").permissions)
     expect(permissions).toContain(`## \`${permission}\``);
 });
+
+test("every category declared to the Chrome Web Store is in the privacy policy", async () => {
+  const read = (name: string) =>
+    Bun.file(new URL(`../../docs/store/${name}`, import.meta.url)).text();
+  const declared = [
+    ...(await read("data-disclosure.md")).matchAll(/^\| ([A-Z][A-Za-z -]+) \| oui \|/gmu),
+  ].map((match) => match[1]?.toLowerCase() ?? "");
+  expect(declared).toHaveLength(9);
+  const english = (await read("privacy-policy.md")).split("# Privacy policy")[1] ?? "";
+  for (const category of declared) expect(english.toLowerCase()).toContain(category);
+});

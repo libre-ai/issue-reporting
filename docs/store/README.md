@@ -7,7 +7,8 @@ Rien n'est soumis, signé ni publié. Ce dossier contient les pièces ; les gest
 | --- | --- |
 | [`owner-steps.md`](owner-steps.md) | ce que le propriétaire fait, dans l'ordre |
 | [`listing.md`](listing.md) | textes des fiches et images |
-| [`permissions.md`](permissions.md) | justification des permissions et déclarations de données |
+| [`permissions.md`](permissions.md) | justification des permissions |
+| [`data-disclosure.md`](data-disclosure.md) | déclaration des données et attestations du Chrome Web Store |
 | [`privacy-policy.md`](privacy-policy.md) | politique de confidentialité, à l'adresse publique du dépôt |
 | [`build-from-source.md`](build-from-source.md) | notice de reconstruction pour les relecteurs de Mozilla |
 
@@ -70,7 +71,8 @@ est ignorée avant Firefox 140, alors que le manifeste accepte 126).
 
 ## Mise à jour automatique : qu'une version suivante arrive sans réinstallation
 
-- **Chrome Web Store** : rien à ajouter. Chrome met à jour les extensions installées depuis le magasin.
+- **Chrome Web Store** : rien à ajouter. Chrome met à jour les extensions installées depuis le magasin, une
+  fois que le propriétaire a publié la version acceptée : le workflow la dépose en publication différée.
   Une version qui demande une permission de plus est désactivée jusqu'à l'accord de la personne.
 - **Firefox, canal répertorié (`listed`)** : rien à ajouter. Firefox met à jour depuis
   addons.mozilla.org.

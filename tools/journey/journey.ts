@@ -125,8 +125,8 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
         await driver?.evaluate(
           `(document.getElementById('${show}').scrollIntoView({block:'start',behavior:'instant'}), window.scrollBy(0,-90), true)`,
         );
-      // Give the compositor the time to paint the new position.
-      if (show) await Bun.sleep(500);
+      // Give the compositor the time to paint: a popup still fading in, or the new position.
+      await Bun.sleep(500);
       // `import` crops by itself: Ubuntu 24.04 ships ImageMagick 6, without the `magick` command.
       const cropped = Bun.spawnSync(
         [
