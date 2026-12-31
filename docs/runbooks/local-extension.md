@@ -7,7 +7,8 @@ No ticketing destination, server upload or reproduction worker is implemented he
 
 ## Build and inspect
 
-Use the repository's pinned Bun toolchain:
+Use the repository's pinned Bun toolchain. The build renders the icons with `rsvg-convert` (package
+`librsvg` or `librsvg2-bin`):
 
 ```sh
 bun install --frozen-lockfile

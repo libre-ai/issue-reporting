@@ -19,6 +19,13 @@ main {
   margin: auto;
   padding: 2rem;
 }
+/* A popup takes the width of its content: give the text a readable line. */
+.popup {
+  width: 22rem;
+}
+.popup main {
+  padding: 1rem;
+}
 section {
   background: var(--surface);
   border: 1px solid var(--border);

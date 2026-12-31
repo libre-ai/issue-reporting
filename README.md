@@ -49,7 +49,8 @@ La version de Bun de l'intégration continue est écrite dans
 
 Pour construire et essayer l'extension depuis les sources :
 [`docs/runbooks/local-extension.md`](docs/runbooks/local-extension.md). `bun run package:extensions`
-écrit les paquets et `SHA256SUMS` dans `dist/packages/`.
+écrit les paquets et `SHA256SUMS` dans `dist/packages/`. La construction dessine les icônes avec
+`rsvg-convert` (librsvg).
 
 ## Documents
 
@@ -57,6 +58,7 @@ Pour construire et essayer l'extension depuis les sources :
 | --- | --- |
 | [`AGENTS.md`](AGENTS.md) | règles pour tout agent |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | signature des commits et règles de contribution |
+| [`docs/store/`](docs/store/README.md) | distribution par les magasins : exigences, fiches, confidentialité, gestes |
 | [`docs/specs/2026-09-10-signalement-foundation.md`](docs/specs/2026-09-10-signalement-foundation.md) | architecture cible et limites |
 | [`qualification/README.md`](qualification/README.md) | décisions, hypothèses, risques et matrices |
 | [`docs/qualification/official-capability-baseline.md`](docs/qualification/official-capability-baseline.md) | capacités documentées par les éditeurs de navigateurs et de tickets |

@@ -39,6 +39,8 @@ export async function chromeDriver(options: {
       "--no-first-run",
       "--no-default-browser-check",
       "--password-store=basic",
+      // Its bubble would cover the popup in the store screenshots.
+      "--disable-features=Translate",
       `--proxy-server=127.0.0.1:${options.proxyPort}`,
       "--proxy-bypass-list=<-loopback>",
       "--window-position=0,0",

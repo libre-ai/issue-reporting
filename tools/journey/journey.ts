@@ -3,7 +3,8 @@
  * display, from the built packages, with a new profile.
  *   bun run journey:browsers
  *   bun run journey [--browser chrome|firefox] [--out DIR] [--packages DIR]
- * Writes, per browser: one screenshot per step, every request, and a verdict per step.
+ * Writes, per browser: one screenshot per step, every request, a verdict per step, and in `store/`
+ * the screenshots of the store listings at the size the stores ask for.
  */
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
@@ -21,14 +22,15 @@ const root = resolve(import.meta.dir, "../..");
 const options = new Map<string, string>();
 for (let i = 2; i < process.argv.length; i += 2)
   options.set(process.argv[i]?.replace(/^--/, "") ?? "", process.argv[i + 1] ?? "");
+const DEMO_PAGE = join(import.meta.dir, "demo/index.html");
 const out = resolve(options.get("out") ?? join(root, "test-results/journey"));
 const only = options.get("browser");
 const PHRASE = "phrase synthetique du parcours";
 const STATEMENTS = {
-  expected: "Le compteur affiche 1",
-  observed: "Le compteur affiche 2",
-  application: "Fixture synthetique",
-  environment: "Ecran virtuel",
+  expected: "Le panier compte un article",
+  observed: "Le panier compte deux articles",
+  application: "Boutique de démonstration",
+  environment: "Écran virtuel sous Linux",
 };
 
 let packages = options.has("packages") ? resolve(options.get("packages") ?? "") : undefined;
@@ -41,6 +43,14 @@ if (!packages) {
   if (built.exitCode !== 0) throw new Error("Packages did not build");
   packages = join(root, "dist/packages");
 }
+/** At most five: the Chrome Web Store takes no more. 1280x800 is what both stores ask for. */
+const STORE_SHOTS: readonly { step: string; show?: string }[] = [
+  { step: "popup-collects-nothing" },
+  { step: "capture", show: "image-title" },
+  { step: "mask-by-dragging", show: "image-title" },
+  { step: "describe", show: "description" },
+  { step: "exact-review", show: "review-image" },
+];
 const version = (await Bun.file(join(root, "package.json")).json()).version as string;
 
 async function startDisplay() {
@@ -59,15 +69,11 @@ async function startDisplay() {
 async function journey(browser: "chrome" | "firefox", display: string): Promise<boolean> {
   const directory = join(out, browser);
   await rm(directory, { recursive: true, force: true });
-  await mkdir(directory, { recursive: true });
+  await mkdir(join(directory, "store"), { recursive: true });
   const work = await mkdtemp(join(tmpdir(), `signalement-journey-${browser}-`));
-  const page = async (name: string, type: string) => ({
-    type,
-    body: await Bun.file(join(root, "tests/fixtures/capture-app", name)).text(),
-  });
+  // A neutral page in French: its screenshots go to the store listings.
   const proxy = await startProxy({
-    "/": await page("index.html", "text/html"),
-    "/fixture.js": await page("fixture.js", "application/javascript"),
+    "/": { type: "text/html; charset=utf-8", body: await Bun.file(DEMO_PAGE).text() },
   });
   // The browser gets its own HOME and no session bus: nothing reaches the user's desktop.
   const env = {
@@ -111,6 +117,35 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
     }
     const screenshot = `${String(report.steps.length + 1).padStart(2, "0")}-${name}.png`;
     Bun.spawnSync(["import", "-window", "root", join(directory, screenshot)], { env });
+    const shot = STORE_SHOTS.findIndex((candidate) => candidate.step === name);
+    if (shot >= 0 && verdict === "pass") {
+      const show = STORE_SHOTS[shot]?.show;
+      // The listing shows what the step is about; the next step scrolls on its own.
+      if (show)
+        await driver?.evaluate(
+          `(document.getElementById('${show}').scrollIntoView({block:'start',behavior:'instant'}), window.scrollBy(0,-90), true)`,
+        );
+      // Give the compositor the time to paint the new position.
+      if (show) await Bun.sleep(500);
+      // `import` crops by itself: Ubuntu 24.04 ships ImageMagick 6, without the `magick` command.
+      const cropped = Bun.spawnSync(
+        [
+          "import",
+          "-window",
+          "root",
+          "-crop",
+          "1280x800+0+0",
+          "+repage",
+          // PNG24: eight bits per channel and no alpha.
+          `PNG24:${join(directory, "store", `${shot + 1}-${name}.png`)}`,
+        ],
+        { env },
+      );
+      if (cropped.exitCode !== 0) {
+        verdict = "fail";
+        detail = "The store screenshot could not be written";
+      }
+    }
     report.steps.push({ step: name, verdict, detail, screenshot });
     console.info(`${browser} ${verdict.toUpperCase()} ${name}: ${detail}`);
   }
@@ -202,7 +237,7 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
   async function openFixtureAndPopup() {
     await driver.openFixture();
     canary = await value(
-      "(()=>{const p=[...document.querySelectorAll('p')].find(p=>p.textContent.startsWith('Redaction canary'));const range=document.createRange();range.selectNodeContents(p);const r=range.getBoundingClientRect(),d=devicePixelRatio;return {x:r.x*d,y:r.y*d,width:r.width*d,height:r.height*d}})()",
+      "(()=>{const range=document.createRange();range.selectNodeContents(document.getElementById('canary'));const r=range.getBoundingClientRect(),d=devicePixelRatio;return {x:r.x*d,y:r.y*d,width:r.width*d,height:r.height*d}})()",
     );
     await driver.openPopup();
   }
@@ -315,7 +350,7 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
     return "statements and mask restored";
   });
   await step("reload-asks-with-unsaved-input", async () => {
-    await fill("steps", "Cliquer sur Add item");
+    await fill("steps", "Cliquer sur « Ajouter au panier »");
     if (!(await driver.leaveAndStay("reload"))) throw new Error("Unsaved input was lost");
     return "the browser asked; staying kept the input";
   });

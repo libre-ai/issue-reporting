@@ -1,5 +1,9 @@
 export type BrowserTarget = "chrome" | "firefox" | "safari";
 
+/** Sizes asked by the browsers (16, 32, 48, 96, 128) and by the Mozilla listing (32, 64). */
+export const ICON_SIZES = [16, 32, 48, 64, 96, 128] as const;
+const icons = Object.fromEntries(ICON_SIZES.map((size) => [size, `icon-${size}.png`]));
+
 export function extensionManifest(target: BrowserTarget) {
   return {
     manifest_version: 3,
@@ -8,7 +12,8 @@ export function extensionManifest(target: BrowserTarget) {
     description:
       "Capture volontaire, brouillons chiffrés et export local approuvé. Qualification en cours.",
     permissions: ["activeTab"],
-    action: { default_popup: "popup.html", default_title: "Signalement" },
+    icons,
+    action: { default_popup: "popup.html", default_title: "Signalement", default_icon: icons },
     background:
       target === "chrome" ? { service_worker: "background.js" } : { scripts: ["background.js"] },
     content_security_policy: {

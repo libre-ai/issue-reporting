@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { extensionManifest } from "./manifest";
+import { extensionManifest, ICON_SIZES } from "./manifest";
 
 const root = resolve(import.meta.dir, "../..");
 const source = join(root, "apps/extension-shared");
@@ -31,6 +31,22 @@ for (const browser of ["chrome", "firefox", "safari"] as const) {
     join(outdir, "manifest.json"),
     `${JSON.stringify(extensionManifest(browser), null, 2)}\n`,
   );
+  // PNG are derived at build time: the repository tracks only the SVG source.
+  const icons = ICON_SIZES.map((size) => {
+    const name = `icon-${size}.png`;
+    const rendered = Bun.spawnSync(
+      [
+        "rsvg-convert",
+        `--width=${size}`,
+        `--height=${size}`,
+        `--output=${join(outdir, name)}`,
+        join(source, "icon.svg"),
+      ],
+      { stderr: "inherit" },
+    );
+    if (rendered.exitCode !== 0) throw new Error("Icons did not render (is librsvg installed?)");
+    return name;
+  });
   const files = await Promise.all(
     [
       "background.js",
@@ -43,6 +59,7 @@ for (const browser of ["chrome", "firefox", "safari"] as const) {
       "THIRD-PARTY-NOTICES.txt",
       "LICENSE.txt",
       "PROJECT-NOTICE.txt",
+      ...icons,
     ].map(async (path) => ({
       path,
       sha256: new Bun.CryptoHasher("sha256")

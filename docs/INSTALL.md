@@ -2,8 +2,8 @@
 
 <!-- unpublished:start -->
 > **Aucune version n'est encore publiée : le téléchargement décrit plus bas n'existe pas.**
-> Construisez les paquets vous-même avec [git](https://git-scm.com) et [Bun](https://bun.sh) 1.4 ou
-> plus :
+> Construisez les paquets vous-même avec [git](https://git-scm.com), [Bun](https://bun.sh) 1.4 ou
+> plus et `rsvg-convert` (paquet `librsvg` ou `librsvg2-bin`, qui dessine les icônes) :
 >
 > ```sh
 > git clone https://github.com/libre-ai/issue-reporting.git
@@ -21,7 +21,27 @@
 Pour une personne qui veut décrire un problème constaté sur une page web, avec une capture dont
 elle a masqué les zones sensibles, et remettre elle-même le fichier obtenu à qui de droit.
 
-C'est une version expérimentale, installée à la main : elle n'est dans aucun magasin d'extensions.
+C'est une version expérimentale.
+
+## Deux façons d'installer, selon ce qui existe
+
+| Voie | État aujourd'hui |
+| --- | --- |
+| depuis le magasin de votre navigateur (Chrome Web Store, addons.mozilla.org) | **pas encore disponible** : rien n'y a été soumis |
+| à la main, à partir d'un fichier | c'est la seule voie, décrite plus bas |
+
+Tant que cette page ne donne pas de lien vers une fiche, l'extension n'est dans aucun magasin : un module
+portant le même nom n'est pas celui-ci.
+
+### Depuis le magasin de votre navigateur — pas encore disponible
+
+Quand les fiches existeront, leurs liens seront ici. L'installation se fera alors par « Ajouter à Chrome »
+ou « Ajouter à Firefox », sans mode développeur, l'extension restera après un redémarrage, et les versions
+suivantes arriveront toutes seules. Rien de cela n'a été essayé.
+
+Si vous avez d'abord installé à la main : **exportez ce que vous voulez garder avant de changer**. La
+version du magasin Chrome est pour le navigateur une autre extension et ne voit pas vos brouillons ; pour
+Firefox, leur conservation n'a pas été essayée.
 
 | Navigateur | État |
 | --- | --- |
@@ -57,7 +77,7 @@ extérieure au projet ne l'a encore fait.
 **Ne signalez jamais ici une vulnérabilité, un secret exposé ou un détail d'exploitation.** Utilisez le
 [signalement privé](https://github.com/libre-ai/issue-reporting/security/advisories/new).
 
-## Télécharger
+## Installer à la main : télécharger
 
 Ouvrez la [page de la version 0.1.0](https://github.com/libre-ai/issue-reporting/releases/tag/v0.1.0)
 et prenez le fichier de votre navigateur, sous « Assets » :
@@ -87,8 +107,8 @@ n'est pas signée ; qui pourrait remplacer l'un pourrait remplacer l'autre.
 3. Activez **Mode développeur**, en haut à droite.
 4. Cliquez **Charger l'extension non empaquetée** et choisissez le dossier décompressé (celui qui
    contient `manifest.json`).
-5. Une carte « Signalement — capture locale relue 0.1.0 » apparaît, et une icône **S** dans la barre
-   d'outils. Sinon, ouvrez l'icône en forme de pièce de puzzle.
+5. Une carte « Signalement — capture locale relue 0.1.0 » apparaît, et l'icône de Signalement (un cadre
+   blanc sur fond bleu) dans la barre d'outils. Sinon, ouvrez l'icône en forme de pièce de puzzle.
 
 L'extension reste après un redémarrage. Ne déplacez pas et ne renommez pas le dossier : l'extension
 cesserait de fonctionner, et la recharger d'ailleurs ne retrouverait pas vos brouillons.
