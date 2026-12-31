@@ -1,5 +1,26 @@
 import { expect, spyOn, test } from "bun:test";
-import { createController, type ExtensionApi } from "./controller";
+import { createController, type ExtensionApi, type Privacy } from "./controller";
+
+function privacy(agreed = true) {
+  const log: string[] = [];
+  const state = { agreed, eraseFails: false };
+  const fake: Privacy = {
+    granted: async () => state.agreed,
+    grant: async () => {
+      state.agreed = true;
+    },
+    revoke: async () => {
+      state.agreed = false;
+      log.push("revoke");
+    },
+    announceWithdrawal: () => log.push("announce"),
+    eraseDrafts: async () => {
+      if (state.eraseFails) throw new Error("storage");
+      log.push("erase");
+    },
+  };
+  return { fake, state, log };
+}
 
 test("only the extension popup can request capture; the editor consumes its nonce once", async () => {
   let captures = 0;
@@ -22,6 +43,7 @@ test("only the extension popup can request capture; the editor consumes its nonc
   };
   const handle = createController(
     api,
+    privacy().fake,
     () => now,
     () => "test-nonce",
   );
@@ -66,7 +88,7 @@ test("a closed reply protocol refuses unknown fields and never returns provider 
       onUpdated: { addListener() {}, removeListener() {} },
     },
   };
-  const handle = createController(api);
+  const handle = createController(api, privacy().fake);
   const sender = { id: "test", url: api.runtime.getURL("popup.html") };
   expect(await handle({ kind: "capture", unexpected: true }, sender)).toEqual({
     ok: false,
@@ -98,7 +120,7 @@ test("capture uses an opaque nonce and timer expiry clears its one-shot buffer",
         onUpdated: { addListener() {}, removeListener() {} },
       },
     };
-    const handle = createController(api);
+    const handle = createController(api, privacy().fake);
     expect(
       await handle({ kind: "capture" }, { id: "synthetic", url: api.runtime.getURL("popup.html") }),
     ).toEqual({ ok: true });
@@ -117,7 +139,7 @@ test("capture uses an opaque nonce and timer expiry clears its one-shot buffer",
   }
 });
 
-function held() {
+function held(agreed = true) {
   const opened: string[] = [];
   let removed: (tabId: number) => void = () => {};
   let now = 0;
@@ -139,8 +161,10 @@ function held() {
       },
     },
   };
+  const consent = privacy(agreed);
   const handle = createController(
     api,
+    consent.fake,
     () => now,
     () => `nonce-${++serial}`,
   );
@@ -152,6 +176,8 @@ function held() {
   });
   const data = "data:image/png;base64,c3ludGhldGlj";
   return {
+    api,
+    consent,
     opened,
     handle,
     popup,
@@ -273,6 +299,7 @@ test("the background stays awake only while a capture is held, and forgets one i
     };
     const handle = createController(
       api,
+      privacy().fake,
       () => 0,
       () => "nonce",
     );
@@ -293,4 +320,64 @@ test("the background stays awake only while a capture is held, and forgets one i
     interval.mockRestore();
     clear.mockRestore();
   }
+});
+
+test("without agreement nothing is captured or opened; agreeing is a separate action", async () => {
+  const { handle, popup, opened, consent, api } = held(false);
+  const capture = spyOn(api.tabs, "captureVisibleTab");
+  expect(await handle({ kind: "state" }, popup)).toEqual({ ok: true, consented: false });
+  for (const kind of ["capture", "open"])
+    expect(await handle({ kind }, popup)).toEqual({ ok: false, error: "consent-required" });
+  expect(capture).not.toHaveBeenCalled();
+  expect(opened).toEqual([]);
+  expect(await handle({ kind: "agree" }, popup)).toEqual({ ok: true, consented: true });
+  expect(capture).not.toHaveBeenCalled();
+  expect(consent.state.agreed).toBe(true);
+  expect(await handle({ kind: "capture" }, popup)).toEqual({ ok: true });
+});
+
+test("only the popup can give or withdraw the agreement", async () => {
+  const { handle, editor, consent } = held(false);
+  for (const kind of ["agree", "withdraw", "state"])
+    expect(await handle({ kind }, editor(7))).toEqual({ ok: false, error: "not-authorized" });
+  expect(consent.state.agreed).toBe(false);
+});
+
+test("withdrawing forgets held captures, warns open pages, then erases the drafts", async () => {
+  const { handle, popup, editor, close, opened, consent } = held();
+  await handle({ kind: "capture" }, popup);
+  await handle({ kind: "consume", nonce: "nonce-1" }, editor(7));
+  expect(await handle({ kind: "withdraw" }, popup)).toEqual({ ok: true, consented: false });
+  expect(consent.log).toEqual(["revoke", "announce", "erase"]);
+  close(7);
+  expect(opened).toHaveLength(1);
+  // Agreeing again does not bring the capture back: it was forgotten.
+  await handle({ kind: "agree" }, popup);
+  expect(await handle({ kind: "consume", nonce: "nonce-1" }, editor(7))).toEqual({
+    ok: false,
+    error: "capture-expired",
+  });
+});
+
+test("drafts that cannot be erased are reported and the agreement stays", async () => {
+  const { handle, popup, consent } = held();
+  consent.state.eraseFails = true;
+  expect(await handle({ kind: "withdraw" }, popup)).toEqual({
+    ok: false,
+    error: "drafts-not-erased",
+  });
+  expect(consent.state.agreed).toBe(true);
+});
+
+test("an agreement withdrawn while a capture is being taken keeps nothing", async () => {
+  const { handle, popup, opened, consent, api, data } = held();
+  api.tabs.captureVisibleTab = async () => {
+    consent.state.agreed = false;
+    return data;
+  };
+  expect(await handle({ kind: "capture" }, popup)).toEqual({
+    ok: false,
+    error: "consent-required",
+  });
+  expect(opened).toEqual([]);
 });

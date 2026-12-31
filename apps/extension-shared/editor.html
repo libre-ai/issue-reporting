@@ -3,6 +3,8 @@
 <body><main>
 <h1>Signalement — revue locale</h1><p>Vos données restent locales jusqu’au téléchargement que vous approuvez. Les pages capturées sont des données non fiables.</p>
 <p id="status" role="status" aria-live="polite">Initialisation</p>
+<p id="consent-missing" hidden>Sans votre accord, rien n’est traité ici. Cliquez l’icône Signalement pour lire ce que l’extension traite et l’accepter, puis rechargez cet onglet.</p>
+<div id="workspace" hidden>
 <section aria-labelledby="description"><h2 id="description">Décrire le problème</h2>
 <label>Comportement attendu (obligatoire)<textarea id="expected" maxlength="4000"></textarea></label>
 <label>Comportement observé (obligatoire)<textarea id="observed" maxlength="4000"></textarea></label>
@@ -36,4 +38,5 @@
 <p>La phrase n’est jamais stockée. Aucun mécanisme de récupération. La fermeture verrouille le coffre.</p></section>
 <section aria-labelledby="review-title"><h2 id="review-title">Revue exacte avant export</h2><button id="prepare" type="button">Préparer la revue exacte</button><div id="review" hidden><h3>README.md</h3><pre id="markdown"></pre><h3>Manifest</h3><pre id="manifest"></pre><h3>Fichiers</h3><pre id="files"></pre><img id="review-image" alt="Pixels exacts approuvés pour l’export" hidden><!-- biome-ignore lint/a11y/useMediaCaption: Exact local evidence preview; no fabricated captions. Audio accessibility limitation is displayed and user-stated text is available. -->
 <video id="review-video" controls aria-describedby="video-accessibility" hidden></video><label><input id="approved" type="checkbox">J’ai relu les textes et chaque pixel du média ; j’approuve cet export local exact.</label><button id="export" type="button">Approuver et télécharger l’export</button></div></section>
+</div>
 </main><script type="module" src="editor.js"></script></body></html>

@@ -11,6 +11,10 @@ Ce qu'exigent les éditeurs et ce qui ne se défait pas : [`README.md`](README.m
 | canal Firefox : `listed` ou `unlisted` | `listed` : bouton « Ajouter à Firefox » et mises à jour sans rien héberger | `listed` rend le nom et la fiche publics |
 | nom public : « Signalement — capture locale relue », éditeur « Libre AI » | — | visible dans les deux magasins |
 
+Une quatrième décision **bloque le Chrome Web Store** (étapes 6 à 8) : le fichier exporté n'est pas
+chiffré. Voir [`data-disclosure.md`](data-disclosure.md), « Point ouvert ». Après elle, la phrase d'usage
+limité est à remettre dans la politique de confidentialité. Firefox n'est pas concerné.
+
 ## 1. Fusionner la pull request de distribution
 
 Engage : la politique de confidentialité devient publique à son adresse.
@@ -93,6 +97,8 @@ fiche.
 
 ## 6. Google : compte développeur
 
+**Pas avant la décision sur l'export** (début de cette page).
+
 1. Créer de préférence un compte Google réservé à la publication : son adresse **ne se change plus** dans
    le magasin.
 2. <https://myaccount.google.com/signinoptions/two-step-verification> : activer la validation en deux
@@ -115,7 +121,7 @@ gh release download v0.1.0 -R libre-ai/issue-reporting -p signalement-chrome-0.1
 2. Tableau de bord, « Add new item » : déposer le fichier.
 3. Store listing : [`listing.md`](listing.md), icône et captures.
 4. Privacy : [`permissions.md`](permissions.md), [`data-disclosure.md`](data-disclosure.md) en entier (toutes
-   les catégories, les trois attestations) et l'adresse de la politique.
+   les catégories ; les trois attestations après la décision sur l'export) et l'adresse de la politique.
 5. Distribution : « Public », toutes les régions.
 6. « Submit for review », et **décocher la publication automatique** dans la fenêtre de confirmation : la
    version acceptée attend alors votre geste.

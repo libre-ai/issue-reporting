@@ -1,8 +1,18 @@
 # Politique de confidentialité de l'extension Signalement
 
-**L'extension Signalement n'envoie rien. Ni ses auteurs ni aucun tiers ne reçoivent vos données.**
+**L'extension Signalement n'envoie rien : elle ne transmet vos données ni à ses auteurs ni à un tiers.**
 
 [English version below](#privacy-policy-of-the-signalement-extension).
+
+## Votre accord
+
+À la première utilisation, l'extension montre ce qu'elle traite et où cela reste, et demande votre accord
+par un bouton distinct de celui de capture. Sans accord, elle ne capture rien, n'enregistre rien et
+n'ouvre pas la page de saisie. L'accord est noté dans le stockage de votre navigateur.
+
+Vous le retirez depuis la fenêtre de l'extension (« Retirer mon accord »). Après confirmation, les
+brouillons enregistrés sont supprimés, les captures en mémoire oubliées et les onglets de revue ouverts
+effacés. Les fichiers déjà téléchargés restent.
 
 ## Ce que l'extension traite, et seulement sur votre geste
 
@@ -40,8 +50,9 @@ Uniquement à préparer le signalement que vous relisez. Aucun autre usage.
 
 ## Où elles restent
 
-- Une capture non enregistrée reste en mémoire, jusqu'à la fermeture de l'onglet de revue ou du
-  navigateur.
+- Une capture non enregistrée reste en mémoire. Tant que vous n'avez ni cliqué ni tapé dans son onglet,
+  le fermer le rouvre une fois ; la seconde fermeture, ou celle du navigateur, l'abandonne. Une capture
+  qu'aucun onglet n'a reçue est oubliée après une minute.
 - Un brouillon n'existe que si vous l'enregistrez. Il est gardé dans le stockage du profil de votre
   navigateur, chiffré en AES-256-GCM avec une clé tirée de votre phrase secrète, qui n'est pas conservée.
   Il expire après 24 heures ou 7 jours et il est effacé au déverrouillage suivant.
@@ -51,20 +62,16 @@ Uniquement à préparer le signalement que vous relisez. Aucun autre usage.
 
 ## Avec qui elles sont partagées
 
-Avec personne. L'extension ne fait aucune requête réseau : pas de serveur, pas de compte, pas de mesure
-d'audience, pas de publicité. Aucune donnée n'est vendue ni transférée, à aucun tiers, pour aucun motif.
-Elles ne servent ni à juger d'une solvabilité ni à prêter. Personne ne les lit, sauf la personne à qui
-vous remettez vous-même le fichier exporté.
+L'extension ne les partage avec personne. Elle ne fait aucune requête réseau : pas de serveur, pas de
+compte, pas de mesure d'audience, pas de publicité. Elle ne vend ni ne transfère aucune donnée, et ne s'en
+sert ni pour juger d'une solvabilité ni pour prêter. Si vous remettez vous-même le fichier exporté, la
+personne qui le reçoit peut tout y lire : il n'est pas chiffré.
 
 ## Effacer
 
-« Supprimer le brouillon sélectionné » efface un brouillon ; désinstaller l'extension les efface tous.
+« Supprimer le brouillon sélectionné » efface un brouillon ; retirer votre accord ou désinstaller
+l'extension les efface tous.
 Les fichiers téléchargés se suppriment à la main.
-
-## Engagement
-
-L'usage des données respecte la politique du Chrome Web Store sur les données utilisateur, y compris ses
-exigences d'usage limité (« Limited Use »).
 
 ## Contact
 
@@ -76,7 +83,17 @@ Faille de sécurité :
 
 # Privacy policy of the Signalement extension
 
-**The Signalement extension sends nothing. Neither its authors nor any third party receives your data.**
+**The Signalement extension sends nothing: it transmits your data neither to its authors nor to any third
+party.**
+
+## Your agreement
+
+On first use, the extension shows what it processes and where it stays, and asks for your agreement with a
+button separate from the capture button. Without it, nothing is captured or saved and the entry page does
+not open. The agreement is recorded in your browser storage.
+
+You withdraw it from the extension popup. After a confirmation, saved drafts are deleted, captures held in
+memory are forgotten and open review tabs are wiped. Files already downloaded remain.
 
 ## What the extension processes, and only when you act
 
@@ -111,7 +128,9 @@ Only to prepare the report that you review. No other use.
 
 ## Where it stays
 
-- An unsaved screenshot stays in memory until the review tab or the browser is closed.
+- An unsaved screenshot stays in memory. Until you click or type in its tab, closing it reopens it once;
+  closing it again, or quitting the browser, abandons it. A screenshot no tab received is forgotten after
+  one minute.
 - A draft exists only if you save it. It is kept in your browser profile, encrypted with AES-256-GCM using
   a key derived from your passphrase, which is not kept. It expires after 24 hours or 7 days and is erased
   at the next unlock.
@@ -121,18 +140,16 @@ Only to prepare the report that you review. No other use.
 
 ## Who it is shared with
 
-Nobody. The extension makes no network request: no server, account, analytics or advertising. No data is
-sold or transferred to any third party, for any reason. It is not used to assess creditworthiness or for
-lending. Nobody reads it, except the person you hand the exported file to yourself.
+The extension shares it with nobody. It makes no network request: no server, account, analytics or
+advertising. It does not sell or transfer any data, and does not use it to assess creditworthiness or for
+lending. If you hand the exported file to someone yourself, they can read everything in it: it is not
+encrypted.
 
 ## Deleting
 
-"Delete the selected draft" erases one draft; uninstalling the extension erases them all. Delete
+"Delete the selected draft" erases one draft; withdrawing your agreement or uninstalling the extension
+erases them all. Delete
 downloaded files by hand.
-
-## Commitment
-
-The use of data adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.
 
 ## Contact
 

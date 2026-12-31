@@ -7,13 +7,25 @@ export interface ExtensionApi {
     onRemoved?: { addListener(callback: (tabId: number) => void): void };
   };
 }
+/**
+ * The person's explicit agreement, asked before anything is processed, and what withdrawing it does.
+ * The background holds it: it refuses to capture without it, whatever a page asks.
+ */
+export interface Privacy {
+  granted(): Promise<boolean>;
+  grant(): Promise<void>;
+  revoke(): Promise<void>;
+  /** Tells every open review page to wipe its screen and stop. */
+  announceWithdrawal(): void;
+  eraseDrafts(): Promise<void>;
+}
 export interface MessageSender {
   id?: string;
   url?: string;
   tab?: { id?: number };
 }
 export type Reply =
-  | { ok: true; data?: string | null; reopened?: boolean }
+  | { ok: true; data?: string | null; reopened?: boolean; consented?: boolean }
   | { ok: false; error: string };
 
 interface Held {
@@ -33,6 +45,7 @@ const MAX_HELD = 4;
  */
 export function createController(
   api: ExtensionApi,
+  privacy: Privacy,
   now: () => number = Date.now,
   nonce: () => string = () => crypto.randomUUID(),
 ) {
@@ -46,6 +59,20 @@ export function createController(
       clearInterval(awake);
       awake = null;
     }
+  }
+  async function withdraw(): Promise<Reply> {
+    // Revoked first, so that nothing new starts while the drafts are being erased.
+    await privacy.revoke();
+    for (const token of [...held.keys()]) drop(token);
+    privacy.announceWithdrawal();
+    try {
+      await privacy.eraseDrafts();
+    } catch {
+      // Nothing is half done: the agreement stays until the drafts can be erased.
+      await privacy.grant();
+      return { ok: false, error: "drafts-not-erased" };
+    }
+    return { ok: true, consented: false };
   }
   api.tabs.onRemoved?.addListener((tabId) => {
     for (const [token, item] of held) {
@@ -64,9 +91,10 @@ export function createController(
       return { ok: false, error: "invalid-message" };
     const message = input as Record<string, unknown>;
     const keys = Object.keys(message).sort().join(",");
+    const popupOnly = ["capture", "open", "state", "agree", "withdraw"];
     if (
       !(
-        (keys === "kind" && (message.kind === "capture" || message.kind === "open")) ||
+        (keys === "kind" && popupOnly.includes(message.kind as string)) ||
         (keys === "kind,nonce" &&
           (message.kind === "consume" || message.kind === "release") &&
           typeof message.nonce === "string")
@@ -79,6 +107,14 @@ export function createController(
       api.runtime.getURL(fromEditor ? "editor.html" : "popup.html")
     )
       return { ok: false, error: "not-authorized" };
+    if (message.kind === "state") return { ok: true, consented: await privacy.granted() };
+    if (message.kind === "agree") {
+      await privacy.grant();
+      return { ok: true, consented: true };
+    }
+    if (message.kind === "withdraw") return withdraw();
+    const refused = { ok: false, error: "consent-required" } as const;
+    if (!(await privacy.granted())) return refused;
     if (fromEditor) {
       const token = message.nonce as string;
       const item = held.get(token);
@@ -110,6 +146,8 @@ export function createController(
       let url = editorUrl();
       if (message.kind === "capture") {
         const data = await captureExplicitly(api.tabs);
+        // Withdrawn while the picture was being taken: it is not kept.
+        if (!(await privacy.granted())) return refused;
         token = nonce();
         held.set(token, { data, created: now(), tab: null, reopened: false });
         for (const oldest of held.keys()) {

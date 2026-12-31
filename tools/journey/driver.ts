@@ -12,7 +12,12 @@ export interface Driver {
   openFixture(): Promise<void>;
   /** Opens the toolbar popup on the fixture tab. */
   openPopup(): Promise<void>;
+  /** Value of a JavaScript expression in the open popup; strings, numbers and booleans only. */
+  popupEvaluate(expression: string): Promise<unknown>;
+  popupClick(id: string): Promise<void>;
   editorIsOpen(): Promise<boolean>;
+  /** Makes the review tab current again, after a popup was opened over the fixture. */
+  selectReviewTab(): Promise<void>;
   /** Clicks "Capturer" in the popup and switches to the review tab. */
   captureFromPopup(): Promise<void>;
   /** Value of a JavaScript expression in the current tab; a promise is awaited. */

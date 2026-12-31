@@ -135,7 +135,8 @@ fichier. Vos brouillons sont retrouvés. Si au contraire vous cliquez **Supprime
 
 1. Ouvrez la page qui pose problème (une adresse `http` ou `https` ; les pages internes du
    navigateur sont refusées).
-2. Cliquez l'icône Signalement, puis **Capturer la zone visible**. Un onglet « revue locale »
+2. Cliquez l'icône Signalement. La première fois, lisez ce que l'extension traite et cliquez
+   **J'accepte ce traitement** ; sans cela rien n'est capturé. Puis **Capturer la zone visible**. Un onglet « revue locale »
    s'ouvre avec votre capture. Elle n'est qu'en mémoire : si vous fermez ou rechargez cet onglet
    sans avoir enregistré de brouillon, elle est perdue. Le navigateur demande alors confirmation.
    Tant que vous n'avez ni cliqué ni tapé dans l'onglet, les navigateurs ne posent pas cette
@@ -175,6 +176,11 @@ puis cochez la relecture. Un masque vidéo reste à la même place pendant toute
 - Export : dans votre dossier de téléchargements, **non chiffré**. Toute personne qui a le fichier
   le lit. Supprimez-le après l'avoir transmis.
 - Rien d'autre : l'extension n'a pas le droit d'ouvrir de connexion réseau.
+
+## Retirer votre accord
+
+Icône Signalement, **Retirer mon accord**, puis **Supprimer les brouillons et retirer**. Les brouillons
+sont supprimés et les onglets de revue ouverts effacés ; les fichiers déjà téléchargés restent.
 
 ## Désinstaller
 

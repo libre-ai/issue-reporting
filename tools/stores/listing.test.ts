@@ -36,3 +36,13 @@ test("every category declared to the Chrome Web Store is in the privacy policy",
   const english = (await read("privacy-policy.md")).split("# Privacy policy")[1] ?? "";
   for (const category of declared) expect(english.toLowerCase()).toContain(category);
 });
+
+// The exported file is not encrypted and the owner has not decided what to do about it.
+test("the privacy policy claims no compliance with the store rules", async () => {
+  const policy = await Bun.file(
+    new URL("../../docs/store/privacy-policy.md", import.meta.url),
+  ).text();
+  expect(policy).not.toMatch(/limited use|usage limité|adheres to|respecte la politique/iu);
+  expect(policy).toContain("## Votre accord");
+  expect(policy).toContain("## Your agreement");
+});

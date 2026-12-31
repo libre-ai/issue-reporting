@@ -270,6 +270,12 @@ try {
   steps.push("popup-open-zero-native-capture-calls");
   const popupSession = await attach(popup?.targetId ?? "");
   await waitFor(async () => (await evaluate(popupSession, popupReady)) === true);
+  await evaluate(popupSession, "document.getElementById('agree').click()");
+  await waitFor(
+    async () =>
+      (await evaluate(popupSession, "document.getElementById('actions').hidden === false")) ===
+      true,
+  );
   await evaluate(popupSession, "document.getElementById('capture').click()");
   let editor: Target | undefined;
   await waitFor(async () => {

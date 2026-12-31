@@ -165,6 +165,16 @@ export async function chromeDriver(options: {
     return false;
   }
 
+  async function popupClick(id: string): Promise<void> {
+    const at = (await evaluate(
+      `(()=>{const e=document.getElementById('${id}');e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`,
+      popup,
+    )) as { x: number; y: number };
+    // A click that closes the popup may find its target gone on release.
+    await mouse("mousePressed", at.x, at.y, popup);
+    await mouse("mouseReleased", at.x, at.y, popup, 0).catch(() => {});
+  }
+
   return {
     browser: "chrome",
     binary: options.binary,
@@ -205,21 +215,28 @@ export async function chromeDriver(options: {
         return id !== "";
       }, "popup");
       popup = await sessionOf(id);
+      // The popup shows nothing until the background says whether the person agreed.
       await waitFor(
-        async () => (await evaluate("!!document.getElementById('capture')", popup)) === true,
+        async () =>
+          (await evaluate(
+            "document.getElementById('consent')?.hidden === false || document.getElementById('actions')?.hidden === false",
+            popup,
+          )) === true,
         "popup loaded",
       );
     },
+    popupEvaluate: (expression) => evaluate(expression, popup),
+    popupClick,
     editorIsOpen: async () => (await targets()).some((t) => t.url.includes("/editor.html")),
+    async selectReviewTab() {
+      const editor = (await targets()).find((t) => t.url.includes("/editor.html"));
+      if (!editor) throw new Error("No review tab");
+      tab = await sessionOf(editor.targetId);
+      await cdp("Target.activateTarget", { targetId: editor.targetId });
+    },
     async captureFromPopup() {
       const known = new Set((await targets()).map((t) => t.targetId));
-      const at = (await evaluate(
-        "(()=>{const r=document.getElementById('capture').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()",
-        popup,
-      )) as { x: number; y: number };
-      // The popup closes on its own click: the release may find its target gone.
-      await mouse("mousePressed", at.x, at.y, popup);
-      await mouse("mouseReleased", at.x, at.y, popup, 0).catch(() => {});
+      await popupClick("capture");
       let id = "";
       await waitFor(async () => {
         id =

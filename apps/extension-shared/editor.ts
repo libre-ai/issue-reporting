@@ -8,6 +8,7 @@ import {
 import { IndexedDbStore } from "../../packages/draft-storage/indexeddb.ts";
 import { type Attachment, DraftVault } from "../../packages/draft-storage/vault.ts";
 import { decodeCapture, editPng, Recording } from "./browser-media.ts";
+import { consentGranted, WITHDRAWAL_CHANNEL } from "./consent.ts";
 import { draftLabel, maskList, missingForExport, type RequiredField } from "./guidance.ts";
 import { displayRectangle, dragRectangle } from "./selection.ts";
 import { UnsavedWork } from "./unsaved.ts";
@@ -68,6 +69,8 @@ function readyVideo() {
 }
 let vault: DraftVault | null = null;
 let unlocked = false;
+/** Nothing on this page is processed until the agreement given in the popup has been read back. */
+let consented = false;
 const unsaved = new UnsavedWork();
 let pendingOperations = 0;
 let capturePending = location.hash.length > 1;
@@ -165,8 +168,14 @@ function invalidate() {
   showBlob("review-image", null);
   showBlob("review-video", null);
 }
+function showConsent(granted: boolean): void {
+  consented = granted;
+  element("workspace").hidden = !granted;
+  element("consent-missing").hidden = granted;
+}
 function bind(id: string, action: () => Promise<void> | void) {
   element(id).addEventListener("click", async () => {
+    if (!consented) return;
     if (pendingOperations > 0 && !["lock", "stop", "remove-video"].includes(id)) {
       status("Une opération est déjà en cours.");
       return;
@@ -241,6 +250,15 @@ async function showConfirmation(): Promise<boolean> {
   element("passphrase-confirm-label").hidden = !fresh;
   return fresh;
 }
+/** The agreement was withdrawn elsewhere: wipe the screen and stop. */
+function withdraw(): void {
+  showConsent(false);
+  clear();
+  vault = null;
+  unlocked = false;
+  status("Accord retiré : cet écran est effacé.");
+}
+new BroadcastChannel(WITHDRAWAL_CHANNEL).addEventListener("message", withdraw);
 bind("lock", () => {
   clear();
   status("Coffre verrouillé et écran effacé.");
@@ -437,6 +455,11 @@ bind("unlock", async () => {
 });
 const LOCKED = "saisissez la phrase secrète puis « Déverrouiller ».";
 bind("save", async () => {
+  // Read from storage again: this is the one action that writes what was captured.
+  if (!(await consentGranted())) {
+    withdraw();
+    return;
+  }
   if (!vault || !unlocked) {
     refuse(LOCKED);
     return;
@@ -767,9 +790,17 @@ async function initialize() {
     void api.runtime.sendMessage({ kind: "release", nonce });
   });
 }
-// If this check fails, unlocking reports it: the field stays hidden until then.
-showConfirmation().catch(() => {});
-initialize()
+async function start(): Promise<void> {
+  showConsent(await consentGranted());
+  if (!consented) {
+    status("Accord requis.");
+    return;
+  }
+  // If this check fails, unlocking reports it: the field stays hidden until then.
+  showConfirmation().catch(() => {});
+  await initialize();
+}
+start()
   .catch(() =>
     status(
       "Capture indisponible ou expirée. Aucune page différente n’est capturée automatiquement.",

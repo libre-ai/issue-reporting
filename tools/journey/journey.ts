@@ -279,10 +279,73 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
     await driver.install(zip);
     return `loaded ${zip}`;
   });
+  const shown = async (id: string) =>
+    (await driver.popupEvaluate(`document.getElementById('${id}').checkVisibility()`)) === true;
+  const waitShown = (id: string) => waitFor(() => shown(id), `popup shows ${id}`, 10000);
+  /** Asks the background directly, whatever the popup shows. */
+  async function ask(kind: string): Promise<string> {
+    await driver.popupEvaluate(
+      `(document.body.dataset.reply = '', (globalThis.browser ?? chrome).runtime.sendMessage({kind:'${kind}'}).then(reply => { document.body.dataset.reply = JSON.stringify(reply) }), true)`,
+    );
+    let reply = "";
+    await waitFor(
+      async () => {
+        reply = String(await driver.popupEvaluate("document.body.dataset.reply"));
+        return reply !== "";
+      },
+      `reply to ${kind}`,
+      10000,
+    );
+    return reply;
+  }
+  const closePopup = async () => {
+    await driver.popupEvaluate("(setTimeout(() => window.close(), 100), true)").catch(() => {});
+    await Bun.sleep(600);
+  };
+  async function draftsStored(): Promise<boolean> {
+    await driver.popupEvaluate(
+      "(document.body.dataset.drafts = '', indexedDB.databases().then(all => { document.body.dataset.drafts = String(all.some(d => d.name === 'signalement-encrypted-drafts')) }), true)",
+    );
+    let found = "";
+    await waitFor(
+      async () => {
+        found = String(await driver.popupEvaluate("document.body.dataset.drafts"));
+        return found !== "";
+      },
+      "list of databases",
+      10000,
+    );
+    return found === "true";
+  }
+
   await step("popup-collects-nothing", async () => {
     await openFixtureAndPopup();
     if (await driver.editorIsOpen()) throw new Error("A review tab opened before the click");
-    return "popup open, no review tab";
+    if (!(await shown("agree")) || (await shown("capture")))
+      throw new Error("First use must show the agreement, not the capture button");
+    // Both answers are on screen without scrolling.
+    const fits = await driver.popupEvaluate(
+      "['agree','refuse'].every(id => document.getElementById(id).getBoundingClientRect().bottom <= window.innerHeight)",
+    );
+    if (fits !== true) throw new Error("The answer to the agreement needs scrolling");
+    return "first use: what is processed is shown, both answers visible, no capture button";
+  });
+  await step("refusal-captures-nothing", async () => {
+    await driver.popupClick("refuse");
+    await Bun.sleep(600);
+    await openFixtureAndPopup();
+    if (await shown("capture")) throw new Error("Refusing left the capture button");
+    const reply = await ask("capture");
+    if (!reply.includes("consent-required"))
+      throw new Error(`The background captured without agreement: ${reply}`);
+    if (await driver.editorIsOpen()) throw new Error("A review tab opened without agreement");
+    return "refused: no capture button, and the background refuses a capture request";
+  });
+  await step("agreement-allows-capture", async () => {
+    await driver.popupClick("agree");
+    await waitShown("capture");
+    if (await driver.editorIsOpen()) throw new Error("Agreeing captured something");
+    return "agreeing is its own action and captures nothing; the capture button appears";
   });
   await step("capture", async () => {
     await capture();
@@ -427,6 +490,38 @@ async function play(driver: Driver, step: Step, zip: string, work: string, repor
     await untouched();
     if (await driver.closeTab()) throw new Error("The tab came back a second time");
     return "the second untouched close is final";
+  });
+  await step("withdrawal-asks-before-deleting", async () => {
+    await openFixtureAndPopup();
+    if (!(await draftsStored())) throw new Error("No saved draft: this step would prove nothing");
+    await driver.popupClick("withdraw");
+    await waitShown("confirm-withdraw");
+    await driver.popupClick("cancel-withdraw");
+    if (!(await draftsStored())) throw new Error("Cancelling deleted the drafts");
+    return "withdrawing asks first; cancelling keeps the drafts";
+  });
+  await step("withdrawal-erases-drafts-and-stops-capture", async () => {
+    // A review tab holding a capture stays open while the agreement is withdrawn.
+    await capture();
+    await openFixtureAndPopup();
+    await driver.popupClick("withdraw");
+    await waitShown("confirm-withdraw");
+    await driver.popupClick("confirm-withdraw");
+    await waitShown("agree");
+    if (await draftsStored()) throw new Error("The drafts are still stored");
+    const reply = await ask("capture");
+    if (!reply.includes("consent-required")) throw new Error(`Capture after withdrawal: ${reply}`);
+    await closePopup();
+    await driver.selectReviewTab();
+    await waitFor(
+      async () =>
+        await value<boolean>(
+          "document.getElementById('workspace').hidden && !document.getElementById('consent-missing').hidden && !document.getElementById('screenshot').hasAttribute('src')",
+        ),
+      "open review tab wiped",
+      10000,
+    );
+    return "drafts deleted, capture refused, the open review tab is wiped";
   });
   await step("uninstall", () => driver.uninstall());
 }

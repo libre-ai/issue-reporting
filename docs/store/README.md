@@ -48,8 +48,9 @@ est ignorée avant Firefox 140, alors que le manifeste accepte 126).
 | résumé du manifeste : 132 caractères au plus | <https://developer.chrome.com/docs/webstore/prepare> |
 | fonction unique, justification de chaque permission, déclaration d'usage des données, lien de confidentialité | <https://developer.chrome.com/docs/webstore/cws-dashboard-privacy> |
 | une capture d'écran traitée localement est une donnée utilisateur : politique exigée | <https://developer.chrome.com/docs/webstore/program-policies/user-data-faq> |
-| dire dans l'interface ce qui est pris, avant de le prendre (texte de la fenêtre de l'extension) | même page, question 10 |
-| phrase d'usage limité sur une page de l'extension | <https://developer.chrome.com/docs/webstore/program-policies/limited-use> |
+| montrer dans l'interface ce qui est traité et obtenir un accord par une action dédiée, avant le traitement (écran de première utilisation) | même page, question 10 |
+| données chiffrées au repos : **point ouvert** pour le fichier exporté | même page, question 9 |
+| phrase d'usage limité sur une page de l'extension : **retirée tant que le point sur l'export est ouvert** | <https://developer.chrome.com/docs/webstore/program-policies/limited-use> |
 | revue : quelques jours en général, jusqu'à quelques semaines ; au-delà de trois, contacter l'assistance | <https://developer.chrome.com/docs/webstore/review-process> |
 | la première version se dépose à la main ; l'API ne crée pas de fiche | <https://developer.chrome.com/docs/webstore/using-api> |
 | compte de service pour l'API, un seul par éditeur | <https://developer.chrome.com/docs/webstore/service-accounts> |

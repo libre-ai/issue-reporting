@@ -1,4 +1,5 @@
 import { readZip } from "../../packages/domain/zip.ts";
+import { grantConsent } from "./consent.ts";
 
 // Synthetic isolated-browser acceptance. Never injected into a production extension.
 const checks: string[] = [];
@@ -55,7 +56,9 @@ async function run() {
     configurable: true,
   });
   history.replaceState(null, "", `${location.pathname}#synthetic-nonce`);
+  await grantConsent();
   await import("./editor.ts");
+  await waitFor(() => document.getElementById("workspace")?.hidden === false);
   click("prepare");
   await waitFor(
     () =>

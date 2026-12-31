@@ -15,6 +15,14 @@ L'extension enregistre ce qui est **visible** dans l'onglet ou dans la source vi
 libre**. Ni la personne ni l'extension ne peuvent borner d'avance ce que cela contient. Chaque catégorie
 qu'une image, une vidéo ou un texte peut contenir est donc cochée.
 
+## L'accord demandé avant tout traitement
+
+La question 10 de la même FAQ demande de montrer les types de données et leur usage, puis d'obtenir un
+accord par une action dédiée, avant le traitement. À la première utilisation, la fenêtre de l'extension le
+fait (« J'accepte ce traitement »). Sans accord, l'arrière-plan refuse la capture et la page de saisie ne
+traite rien. L'accord se retire depuis la fenêtre, ce qui supprime les brouillons après confirmation. Si ce
+qui est traité change, `CONSENT_VERSION` monte et l'accord est redemandé.
+
 ## Ce que l'extension fait de chaque catégorie
 
 Le même traitement vaut pour toutes :
@@ -47,7 +55,8 @@ pas ses libellés ; la réponse est fixée d'avance :
 
 ## Les trois attestations d'usage limité
 
-Les trois sont certifiées. Leur libellé exact est celui du tableau de bord ; leur contenu vient de la
+Les trois décrivent le comportement actuel ; leur certification attend la décision sur l'export (voir
+plus bas). Leur libellé exact est celui du tableau de bord ; leur contenu vient de la
 [règle d'usage limité](https://developer.chrome.com/docs/webstore/program-policies/limited-use).
 
 | Attestation | Ce qui la fonde |
@@ -64,8 +73,12 @@ publicité, ni destinataire.
 La fiche affichera toutes ces catégories aux visiteurs, bien que rien ne quitte leur poste. En déclarer
 moins reviendrait à parier sur ce que les gens capturent.
 
-## Risque connu avant de soumettre
+## Point ouvert : ne pas soumettre avant sa décision
 
 La question 9 de la FAQ demande un chiffrement des données **au repos**. Le brouillon l'est ; le fichier
-exporté ne l'est pas, parce que la personne doit pouvoir l'ouvrir et le remettre. Les pages lues ne disent
-pas si un fichier enregistré à sa demande compte. Un refus sur ce point est possible.
+exporté ne l'est pas. Les pages lues ne disent pas si un fichier enregistré à la demande de la personne
+compte. Tant que le propriétaire n'a pas tranché :
+
+- la politique de confidentialité **n'affirme pas** la conformité aux règles d'usage limité ;
+- or la [règle](https://developer.chrome.com/docs/webstore/program-policies/limited-use) exige cette
+  affirmation sur une page de l'extension : **la fiche Chrome n'est donc pas prête à être soumise**.
