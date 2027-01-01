@@ -61,8 +61,9 @@ const child = Bun.spawn(
     "--no-default-browser-check",
     `http://127.0.0.1:${server.port}/`,
   ],
-  // Drained concurrently: an unread pipe that fills would block Chrome itself.
-  { stdout: "ignore", stderr: "pipe" },
+  // Drained concurrently: an unread pipe that fills would block Chrome itself. Chrome writes its
+  // own temporary files under TMPDIR: they go with the profile.
+  { stdout: "ignore", stderr: "pipe", env: { ...process.env, TMPDIR: profile } },
 );
 const browserLog = new Response(child.stderr).text();
 clock.mark("browser-spawned");

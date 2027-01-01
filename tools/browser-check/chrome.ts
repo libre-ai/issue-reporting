@@ -63,7 +63,11 @@ function launchBrowser() {
       "--headless=new",
       "about:blank",
     ],
-    { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
+    // Chrome writes its own temporary files under TMPDIR: they go with the profile.
+    {
+      stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"],
+      env: { ...process.env, TMPDIR: profile },
+    },
   );
   const writerCandidate = child.stdio[3];
   const reader = child.stdio[4];
