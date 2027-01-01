@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type CaptureTabs, captureExplicitly } from "./capture";
+import { CaptureRefused, type CaptureTabs, captureExplicitly, pageState } from "./capture";
 
 function fixture() {
   const listeners = new Set<() => void>();
@@ -90,4 +90,58 @@ test("privileged pages and malformed capture replies are refused", async () => {
   const g = fixture();
   g.tabs.captureVisibleTab = async () => "data:text/html,untrusted";
   await expect(captureExplicitly(g.tabs)).rejects.toThrow("Invalid capture");
+});
+
+test("a refusal says whether the page was out of reach or changed, never why in the browser's words", async () => {
+  const unreachable = fixture();
+  unreachable.tabs.query = async () => [{ id: 7, windowId: 3, status: "loading" }];
+  const refused = await captureExplicitly(unreachable.tabs).catch((error: unknown) => error);
+  expect(refused).toBeInstanceOf(CaptureRefused);
+  expect((refused as CaptureRefused).code).toBe("page-unavailable");
+  expect(unreachable.windows).toEqual([]);
+  const moved = fixture();
+  moved.tabs.captureVisibleTab = async () => {
+    moved.navigate();
+    return "data:image/png;base64,c3ludGhldGlj";
+  };
+  const changed = await captureExplicitly(moved.tabs).catch((error: unknown) => error);
+  expect((changed as CaptureRefused).code).toBe("capture-changed");
+});
+
+test.each([
+  [
+    "a loaded web page the extension may read",
+    { url: "https://fixture.invalid/", status: "complete" },
+    "ready",
+  ],
+  [
+    "a web page still loading, already readable",
+    { url: "http://fixture.invalid/", status: "loading" },
+    "loading",
+  ],
+  [
+    "a page still loading whose address the browser withholds",
+    { status: "loading" },
+    "no-access-loading",
+  ],
+  ["a loaded page whose address the browser withholds", { status: "complete" }, "no-access"],
+  ["a browser page", { url: "chrome://settings/", status: "complete" }, "not-web"],
+  [
+    "an extension page",
+    { url: "moz-extension://fixture/editor.html", status: "complete" },
+    "not-web",
+  ],
+] as const)("the active tab is %s", async (_label, tab, expected) => {
+  const f = fixture();
+  f.tabs.query = async () => [{ id: 7, windowId: 3, ...tab }];
+  expect(await pageState(f.tabs)).toBe(expected);
+  // Asking takes no picture and leaves no listener behind.
+  expect(f.windows).toEqual([]);
+  expect(f.listeners.size).toBe(0);
+});
+
+test("no active tab is a page out of reach", async () => {
+  const f = fixture();
+  f.tabs.query = async () => [];
+  expect(await pageState(f.tabs)).toBe("no-access");
 });

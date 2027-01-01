@@ -169,9 +169,39 @@ export async function firefoxDriver(options: {
       await command("POST", `/element/${element[ELEMENT]}/value`, { text: path });
     },
     async openFixture() {
-      fixture = (await handles())[0] ?? "";
-      await command("POST", "/window", { handle: fixture });
+      const open = await handles();
+      if (fixture === "") fixture = open[0] ?? "";
+      if (open.includes(fixture)) await command("POST", "/window", { handle: fixture });
+      else {
+        // The fixture tab was closed: the person opens a new one.
+        await command("POST", "/window", { handle: open[0] ?? "" });
+        fixture = ((await command("POST", "/window/new", { type: "tab" })) as { handle: string })
+          .handle;
+        await command("POST", "/window", { handle: fixture });
+      }
       await command("POST", "/url", { url: `${FIXTURE_ORIGIN}/` });
+    },
+    async startLoading(url) {
+      await command("POST", "/window", { handle: fixture });
+      // WebDriver navigation returns only once the page has loaded: the tab is sent there
+      // from the browser itself.
+      await inChrome(async () => {
+        await script(
+          "gBrowser.selectedBrowser.fixupAndLoadURIString(arguments[0], { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });",
+          [url],
+        );
+        await waitFor(
+          async () =>
+            (await script("return gBrowser.selectedBrowser.currentURI.spec === arguments[0];", [
+              url,
+            ])) === true,
+          "address of the loading page",
+        );
+      });
+    },
+    async closeFixture() {
+      await command("POST", "/window", { handle: fixture });
+      await inChrome(() => script("gBrowser.removeTab(gBrowser.selectedTab);"));
     },
     async openPopup() {
       await command("POST", "/window", { handle: fixture });
@@ -204,6 +234,8 @@ export async function firefoxDriver(options: {
     popupEvaluate: inPopup,
     popupClick,
     editorIsOpen: async () => (await handles()).length > 1,
+    // Every tab but the fixture is a review tab: the journey opens nothing else.
+    reviewTabs: async () => (await handles()).filter((handle) => handle !== fixture).length,
     async selectReviewTab() {
       const editor = (await handles()).filter((handle) => handle !== fixture).at(-1);
       if (!editor) throw new Error("No review tab");

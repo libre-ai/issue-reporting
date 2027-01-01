@@ -1,4 +1,10 @@
-import { type CaptureTabs, captureExplicitly } from "./capture";
+import {
+  CaptureRefused,
+  type CaptureTabs,
+  captureExplicitly,
+  type PageState,
+  pageState,
+} from "./capture";
 
 export interface ExtensionApi {
   runtime: { id: string; getURL(path: string): string; getPlatformInfo?(): unknown };
@@ -25,7 +31,13 @@ export interface MessageSender {
   tab?: { id?: number };
 }
 export type Reply =
-  | { ok: true; data?: string | null; reopened?: boolean; consented?: boolean }
+  | {
+      ok: true;
+      data?: string | null;
+      reopened?: boolean;
+      consented?: boolean;
+      page?: PageState;
+    }
   | { ok: false; error: string };
 
 interface Held {
@@ -91,7 +103,7 @@ export function createController(
       return { ok: false, error: "invalid-message" };
     const message = input as Record<string, unknown>;
     const keys = Object.keys(message).sort().join(",");
-    const popupOnly = ["capture", "open", "state", "agree", "withdraw"];
+    const popupOnly = ["capture", "open", "state", "agree", "withdraw", "page"];
     if (
       !(
         (keys === "kind" && popupOnly.includes(message.kind as string)) ||
@@ -139,6 +151,13 @@ export function createController(
       item.tab = tab;
       return reply;
     }
+    if (message.kind === "page") {
+      try {
+        return { ok: true, page: await pageState(api.tabs) };
+      } catch {
+        return { ok: false, error: "capture-unavailable" };
+      }
+    }
     if (busy) return { ok: false, error: "capture-busy" };
     busy = true;
     let token: string | null = null;
@@ -165,9 +184,13 @@ export function createController(
       }
       await api.tabs.create({ url });
       return { ok: true };
-    } catch {
+    } catch (error) {
       if (token) drop(token);
-      return { ok: false, error: "capture-unavailable" };
+      // Only these two codes leave: never the browser's own words.
+      return {
+        ok: false,
+        error: error instanceof CaptureRefused ? error.code : "capture-unavailable",
+      };
     } finally {
       busy = false;
     }

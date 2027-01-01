@@ -136,7 +136,10 @@ fichier. Vos brouillons sont retrouvés. Si au contraire vous cliquez **Supprime
 1. Ouvrez la page qui pose problème (une adresse `http` ou `https` ; les pages internes du
    navigateur sont refusées).
 2. Cliquez l'icône Issue Reporting. La première fois, lisez ce que l'extension traite et cliquez
-   **J'accepte ce traitement** ; sans cela rien n'est capturé. Puis **Capturer la zone visible**. Un onglet « revue locale »
+   **J'accepte ce traitement** ; sans cela rien n'est capturé. Attendez que la page soit affichée
+   avant de cliquer l'icône : dans Chrome, un clic sur une page qui n'a encore rien affiché ne donne
+   pas à l'extension l'accès à l'onglet. La fenêtre le dit ; fermez-la puis cliquez l'icône de
+   nouveau. Puis **Capturer la zone visible**. Un onglet « revue locale »
    s'ouvre avec votre capture. Elle n'est qu'en mémoire : si vous fermez ou rechargez cet onglet
    sans avoir enregistré de brouillon, elle est perdue. Le navigateur demande alors confirmation.
    Tant que vous n'avez ni cliqué ni tapé dans l'onglet, les navigateurs ne posent pas cette

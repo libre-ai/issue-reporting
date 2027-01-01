@@ -381,3 +381,83 @@ test("an agreement withdrawn while a capture is being taken keeps nothing", asyn
   });
   expect(opened).toEqual([]);
 });
+
+function pageApi(tab: { url?: string; status?: string }) {
+  let captures = 0;
+  const listeners = new Set<() => void>();
+  const api: ExtensionApi = {
+    runtime: { id: "test", getURL: (path) => `chrome-extension://fixture/${path}` },
+    tabs: {
+      query: async () => [{ id: 1, windowId: 2, ...tab }],
+      captureVisibleTab: async () => {
+        captures++;
+        for (const listener of listeners) listener();
+        return "data:image/png;base64,c3ludGhldGlj";
+      },
+      create: async () => {},
+      onActivated: { addListener() {}, removeListener() {} },
+      onUpdated: {
+        addListener: (listener) => listeners.add(listener),
+        removeListener: (listener) => listeners.delete(listener),
+      },
+    },
+  };
+  const popup = { id: api.runtime.id, url: api.runtime.getURL("popup.html") };
+  const editor = { id: api.runtime.id, url: api.runtime.getURL("editor.html") };
+  return { api, popup, editor, captures: () => captures };
+}
+
+test("the popup is told whether the page can be captured, without a picture being taken", async () => {
+  const loading = pageApi({ status: "loading" });
+  const handle = createController(loading.api, privacy().fake);
+  expect(await handle({ kind: "page" }, loading.popup)).toEqual({
+    ok: true,
+    page: "no-access-loading",
+  });
+  expect(loading.captures()).toBe(0);
+  // What the browser says when it fails stays in the background.
+  loading.api.tabs.query = async () => {
+    throw new Error("sensitive diagnostic");
+  };
+  expect(await handle({ kind: "page" }, loading.popup)).toEqual({
+    ok: false,
+    error: "capture-unavailable",
+  });
+  // Only the popup may ask, and only once the person has agreed.
+  expect(await handle({ kind: "page" }, loading.editor)).toEqual({
+    ok: false,
+    error: "not-authorized",
+  });
+  expect(
+    await createController(loading.api, privacy(false).fake)({ kind: "page" }, loading.popup),
+  ).toEqual({ ok: false, error: "consent-required" });
+});
+
+test("a capture refused because the page is out of reach says so, and keeps nothing", async () => {
+  const loading = pageApi({ status: "loading" });
+  const handle = createController(loading.api, privacy().fake);
+  expect(await handle({ kind: "capture" }, loading.popup)).toEqual({
+    ok: false,
+    error: "page-unavailable",
+  });
+  expect(loading.captures()).toBe(0);
+});
+
+test("a capture refused because a tab changed meanwhile says so, and keeps nothing", async () => {
+  const moving = pageApi({ url: "https://fixture.invalid/", status: "loading" });
+  const handle = createController(
+    moving.api,
+    privacy().fake,
+    () => 0,
+    () => "kept-nonce",
+  );
+  expect(await handle({ kind: "capture" }, moving.popup)).toEqual({
+    ok: false,
+    error: "capture-changed",
+  });
+  expect(moving.captures()).toBe(1);
+  expect(await handle({ kind: "consume", nonce: "kept-nonce" }, moving.editor)).toEqual({
+    ok: false,
+    error: "capture-expired",
+  });
+});
