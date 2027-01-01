@@ -30,6 +30,8 @@ missing, ambiguous, AGPL, SSPL or proprietary license blocks adoption until revi
 | `fast-deep-equal` | 3.1.5 | MIT |
 | `fast-uri` | 4.2.3 | BSD-3-Clause |
 | `json-schema-traverse` | 1.0.0 | MIT |
+| `oxlint`, platform binding | 1.100.0 | MIT |
+| `oxlint-tsgolint`, platform binary | 7.1.2000 | MIT |
 | `require-from-string` | 2.0.2 | MIT |
 | `undici-types` | 8.3.0 | MIT |
 

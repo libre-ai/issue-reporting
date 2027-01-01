@@ -22,7 +22,7 @@ export async function firefoxDriver(options: {
   await mkdir(profiles, { recursive: true });
   const reservation = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("") });
   const port = reservation.port;
-  reservation.stop(true);
+  await reservation.stop(true);
   const server = Bun.spawn(
     [
       options.geckodriver,
