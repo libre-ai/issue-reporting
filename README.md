@@ -61,7 +61,7 @@ Pour construire et essayer l'extension depuis les sources :
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | signature des commits et règles de contribution |
 | [`docs/store/`](docs/store/README.md) | distribution par les magasins : exigences, fiches, confidentialité, gestes |
 | [`docs/specs/2026-09-10-signalement-foundation.md`](docs/specs/2026-09-10-signalement-foundation.md) | architecture cible et limites |
-| [`qualification/README.md`](qualification/README.md) | décisions, hypothèses, risques et matrices |
+| [`docs/threat-model.md`](docs/threat-model.md) | ce que l'extension protège, ce qu'elle ne protège pas, ce qui reste non vérifié |
 | [`docs/qualification/official-capability-baseline.md`](docs/qualification/official-capability-baseline.md) | capacités documentées par les éditeurs de navigateurs et de tickets |
 | [`docs/audits/dependency-licenses.md`](docs/audits/dependency-licenses.md) | audit des licences et vulnérabilités |
 | [`docs/audits/development-history.md`](docs/audits/development-history.md) | ce que le contrôle d'historique admet et refuse |

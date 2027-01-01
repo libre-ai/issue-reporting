@@ -24,13 +24,12 @@
     "typescript": "7.0.2"
   },
   "scripts": {
-    "check:qualification": "bun tools/ci/check-qualification.ts",
     "check:public-boundary": "bun tools/ci/check-public-boundary.ts",
     "check:development-history": "bun tools/ci/check-development-history.ts",
     "lint": "biome ci .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "bun test",
-    "check:tree": "bun run check:public-boundary && bun run check:qualification && bun run check:contracts && bun run check:core && bun run check:export && bun run build:extensions && bun run lint && bun run typecheck && bun run test",
+    "check:tree": "bun run check:public-boundary && bun run check:contracts && bun run check:core && bun run check:export && bun run build:extensions && bun run lint && bun run typecheck && bun run test",
     "check": "bun run check:tree && bun run check:development-history",
     "build:extensions": "bun tools/build/extensions.ts",
     "package:extensions": "bun tools/build/package.ts",
