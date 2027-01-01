@@ -20,7 +20,8 @@ check.
 ## Running one
 
 Build first with `bun run build:extensions`. `CHROME_BINARY` and `FIREFOX_BINARY` name the browser
-to drive. `bun run journey:browsers` downloads the pinned ones into the ignored `.tools/journey/`.
+to drive; without them the checks look for `google-chrome` and `firefox` on the `PATH`.
+`bun run journey:browsers` downloads the pinned ones into the ignored `.tools/journey/`.
 
 Each run writes a new subdirectory under the ignored `test-results/browser-check/<check>/`.
 Captures and downloaded archives never enter Git. The extension is copied into temporary storage

@@ -9,6 +9,13 @@ import {
   startStageClock,
 } from "../../apps/extension-shared/browser-check-watchdog.ts";
 
+const chromeBinary = process.env.CHROME_BINARY ?? "google-chrome";
+// Resolve before allocating the server/profile so a missing executable leaves no resources.
+if (!Bun.which(chromeBinary)) {
+  console.error("Chrome executable unavailable; set CHROME_BINARY to the installed browser.");
+  process.exit(1);
+}
+
 const build = await Bun.build({
   entrypoints: [join(import.meta.dir, "browser-fixture.ts")],
   target: "browser",
@@ -47,7 +54,7 @@ const server = Bun.serve({
 });
 const child = Bun.spawn(
   [
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    chromeBinary,
     "--headless=new",
     `--user-data-dir=${profile}`,
     "--no-first-run",

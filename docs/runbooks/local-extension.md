@@ -44,11 +44,11 @@ that its complete capture, recording or storage workflow works.
    explicitly approve that snapshot. Re-preparing or editing requires a new approval.
    The ZIP, encrypted before it is downloaded, contains no quarantined original.
 
-The download is encrypted. Open it with `docs/issue-reporting-open.html`, save the ZIP, then verify it
-independently:
+The download is encrypted. Open it with `docs/issue-reporting-open.html`, save the ZIP at the root of the
+repository (Git ignores `*.zip`), then verify it independently:
 
 ```sh
-bun tools/contracts/verify-export.ts /path/to/synthetic-dossier.zip
+bun tools/contracts/verify-export.ts issue-reporting-dossier.zip
 ```
 
 This verifies the local-export contract and byte integrity only. Review still needs

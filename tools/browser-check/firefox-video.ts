@@ -75,7 +75,7 @@ const server = Bun.serve({
     return new Response("Not found", { status: 404 });
   },
 });
-const binary = process.env.FIREFOX_BINARY ?? "/Applications/Firefox.app/Contents/MacOS/firefox";
+const binary = process.env.FIREFOX_BINARY ?? "firefox";
 const version = Bun.spawn([binary, "--version"], { stdout: "pipe", stderr: "ignore" });
 const browser = (await new Response(version.stdout).text()).trim();
 if ((await version.exited) !== 0) throw new Error("Browser identity unavailable");

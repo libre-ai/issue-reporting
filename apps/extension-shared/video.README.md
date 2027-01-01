@@ -67,8 +67,8 @@ elements stay refused, and a unit test covers the difference.
 
 ## Chrome runner commands
 
-Both runners honor `CHROME_BINARY`. A missing executable fails before a server or a profile is
-created. No sandbox-disabling flag is added: run as a non-root user with the browser sandbox
+Both runners honor `CHROME_BINARY` and otherwise look for `google-chrome` on the `PATH`. A missing
+executable fails before a server or a profile is created. No sandbox-disabling flag is added: run as a non-root user with the browser sandbox
 available.
 
 ```sh

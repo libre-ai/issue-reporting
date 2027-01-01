@@ -9,11 +9,7 @@ import {
   startStageClock,
 } from "./browser-check-watchdog.ts";
 
-const chromeBinary =
-  process.env.CHROME_BINARY ??
-  (process.platform === "darwin"
-    ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    : "google-chrome");
+const chromeBinary = process.env.CHROME_BINARY ?? "google-chrome";
 // Resolve before allocating the server/profile so a missing executable leaves no resources.
 if (!Bun.which(chromeBinary)) {
   console.error("Chrome executable unavailable; set CHROME_BINARY to the installed browser.");

@@ -53,7 +53,7 @@ const fixture = Bun.serve({
 });
 function launchBrowser() {
   const child = spawn(
-    process.env.CHROME_BINARY ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    process.env.CHROME_BINARY ?? "google-chrome",
     [
       `--user-data-dir=${profile}`,
       "--remote-debugging-pipe",
