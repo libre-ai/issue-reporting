@@ -55,49 +55,25 @@ bytes, encrypted save/resume and reapproval. Native MediaRecorder, canvas, WebCr
 and IndexedDB run in the real browser. The download anchor is intercepted, so archive
 byte equality is proved without claiming a filesystem download receipt.
 
-Firefox and Safari require separately observed evidence; an engine substitute or
-successful package build never qualifies them. Maximum resource workloads, background
-throttling and spoken-word intelligibility remain separate qualification work.
+CI runs these Chrome checks on Linux at every pull request. The same pipeline is played in Firefox
+by hand with `bun tools/browser-check/firefox-video.ts`; no check plays a video in Safari. An engine
+substitute or a package that builds qualifies no browser. Maximum resource workloads, background
+throttling and spoken-word intelligibility are unverified.
 
-Observed checkpoint (Chrome 154.0.8037.98, 2026-10-07): pipeline runner exited 0
-with 10 semantic assertions including every presented derivative frame in the synthetic
-clip and decoded audio energy, then passed again with a 2.2-second multi-cluster
-source. UI runner exited 0 with 20 assertions, including exact
-video bytes in ZIP, encrypted resume requiring fresh review, re-preparation resetting
-approval, and lock during Blob conversion preserving the old durable draft. A separate
-late-capture-after-lock run passed two assertions. The `--audio-fixture` UI variant
-passed 23 assertions, including separate audio approval, encrypted audio resume and
-subsequent audio removal. Lock also pauses and unloads preview decoders. Unit suites:
-14 tests, 36 assertions. Strict TypeScript and targeted Biome checks passed.
+Two choices come from Firefox. A derivative names its codecs explicitly (`selectVideoMime`): left
+to its default for a silent output, Firefox's recorder did not stop. The optional Matroska
+`CodecName` element (0x258688), which Firefox writes, is dropped as free-form text; unknown track
+elements stay refused, and a unit test covers the difference.
 
-Firefox 157 initially stalled after transcoding recorder stop. Requesting VP8 alone
-for silent output resolved termination. The next explicit refusal identified the
-optional CodecName element (0x258688); it is now dropped as free-form descriptive
-text, while unknown track elements remain rejected. A red/green unit test covers
-that difference. Firefox 157 then passed all 10 native pipeline assertions on the same synthetic
-silent/audio fixture (2026-10-07, bundle SHA-256
-`a71cd7e6a23e0c9ac01ba88591db0cf38619406b257d6738a34d5d2087ce9e0a`):
-container policy, absent audio in silent output, nonzero decoded PCM, masked and
-retained pixels, and masks on every presented derivative frame. This page-fixture
-evidence does not qualify extension capture permissions or the installed extension
-journey. Browser qualification results are tracked separately; no Safari video claim follows.
+## Chrome runner commands
 
-## Portable Chrome runner commands
-
-Both runners honor `CHROME_BINARY`. The local default is the standard Google Chrome
-application on macOS and `google-chrome` on other platforms. A missing executable
-fails before creating a server or profile. Set the path explicitly in Linux CI;
-installing a browser is a CI responsibility, and no sandbox-disabling flag is added.
-Run as a non-root user with the browser sandbox available.
+Both runners honor `CHROME_BINARY`. A missing executable fails before a server or a profile is
+created. No sandbox-disabling flag is added: run as a non-root user with the browser sandbox
+available.
 
 ```sh
-CHROME_BINARY=/usr/bin/google-chrome bun apps/extension-shared/video.browser-check.ts
-CHROME_BINARY=/usr/bin/google-chrome bun apps/extension-shared/editor.browser-check.ts
-CHROME_BINARY=/usr/bin/google-chrome bun apps/extension-shared/editor.browser-check.ts --audio-fixture
-CHROME_BINARY=/usr/bin/google-chrome bun apps/extension-shared/editor.browser-check.ts --init-lock
+bun apps/extension-shared/video.browser-check.ts
+bun apps/extension-shared/editor.browser-check.ts
+bun apps/extension-shared/editor.browser-check.ts --audio-fixture
+bun apps/extension-shared/editor.browser-check.ts --init-lock
 ```
-
-These recipes are portable configuration; Linux execution must be separately observed.
-The override was validated locally with branded Chrome on macOS. A nonexistent
-binary is rejected with exit 1 by both runners; the pre-fix video runner ignored
-that override and incorrectly succeeded.

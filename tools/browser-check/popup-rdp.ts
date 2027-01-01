@@ -35,8 +35,3 @@ const done = arguments[arguments.length - 1];
 
 export const clickInPopup = (id: string) =>
   `setTimeout(() => document.getElementById('${id}').click(), 100); 'scheduled'`;
-
-/** For the standalone Firefox check: agree if asked, then capture. */
-export const popupRdpScript = popupRdp(
-  `setTimeout(() => { document.getElementById('agree').click(); setTimeout(() => document.getElementById('capture').click(), 500); }, 100); 'scheduled'`,
-);
