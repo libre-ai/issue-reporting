@@ -88,6 +88,6 @@ try {
     const tail = browserLogTail(await browserLog);
     if (tail !== null) console.error(tail);
   }
-  server.stop(true);
+  await server.stop(true);
   await rm(profile, { recursive: true, force: true });
 }

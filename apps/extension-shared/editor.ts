@@ -181,7 +181,7 @@ function clearArchivePassphrase(): void {
   input("archive-passphrase-confirm").value = "";
 }
 function bind(id: string, action: () => Promise<void> | void) {
-  element(id).addEventListener("click", async () => {
+  const run = async () => {
     if (!consented) return;
     if (pendingOperations > 0 && !["lock", "stop", "remove-video"].includes(id)) {
       status("Une opération est déjà en cours.");
@@ -197,7 +197,9 @@ function bind(id: string, action: () => Promise<void> | void) {
     } finally {
       pendingOperations--;
     }
-  });
+  };
+  // A click listener cannot be awaited; `run` reports its own failures in the status line.
+  element(id).addEventListener("click", () => void run());
 }
 function clear() {
   recording.cancel();

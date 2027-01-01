@@ -736,7 +736,7 @@ try {
     if (current.child.exitCode !== null || current.child.signalCode !== null) resolveClose();
     else current.child.once("exit", () => resolveClose());
   });
-  fixture.stop(true);
+  await fixture.stop(true);
   await rm(profile, { recursive: true, force: true });
   await Bun.write(join(output, "evidence.json"), JSON.stringify(evidence, null, 2));
   console.log(JSON.stringify(evidence));

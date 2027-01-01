@@ -106,7 +106,7 @@ try {
 } finally {
   child.kill();
   await child.exited;
-  server.stop(true);
+  await server.stop(true);
   await rm(profile, { recursive: true, force: true });
   await Bun.write(join(output, "evidence.json"), JSON.stringify(evidence, null, 2));
   console.log(JSON.stringify(evidence));
