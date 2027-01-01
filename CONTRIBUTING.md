@@ -18,13 +18,12 @@ bun run check
 Logic changes start with a failing test and include contract, integration, and end-to-end
 coverage proportional to the affected boundary. Lint and typecheck warnings are failures.
 
-Do not commit captured pages, screenshots, videos, production configuration, credentials,
-personal data, or provider-instance fixtures. Use reserved `.test` or `.invalid` identities
-and synthetic artifacts generated outside Git history.
+Do not commit captured pages, screenshots, videos, production configuration, credentials
+or personal data. Use reserved `.test` or `.invalid` identities and synthetic artifacts
+generated outside Git history.
 
 Suspected vulnerabilities, exposed secrets, and exploit details must never enter a public
 issue or pull request. Use the [private security report of this repository](https://github.com/libre-ai/issue-reporting/security/advisories/new).
 
-An architecture or contract change records its decision in [`docs/adr/`](docs/adr/). A provider,
-browser, or execution capability remains unqualified until its exact acceptance suite passes; a
-mock or interface alone is not an operational integration.
+An architecture or contract change records its decision in [`docs/adr/`](docs/adr/). A browser
+remains unqualified until its journey has been played in it; a package that builds is not one.

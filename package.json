@@ -1,7 +1,7 @@
 {
   "name": "@libre-ai/issue-reporting",
   "version": "0.1.0",
-  "description": "Specification and security foundation for open incident reporting, reproduction, fix verification, and multi-system projection.",
+  "description": "Browser extension to capture a web page on request, mask it and export an encrypted local archive.",
   "private": true,
   "license": "EUPL-1.2",
   "type": "module",
