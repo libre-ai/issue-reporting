@@ -1,21 +1,5 @@
 # Installer Issue Reporting 0.1.0
 
-<!-- unpublished:start -->
-> **Aucune version n'est encore publiée : le téléchargement décrit plus bas n'existe pas.**
-> Construisez les paquets vous-même avec [git](https://git-scm.com), [Bun](https://bun.sh) 1.4 ou
-> plus et `rsvg-convert` (paquet `librsvg` ou `librsvg2-bin`, qui dessine les icônes) :
->
-> ```sh
-> git clone https://github.com/libre-ai/issue-reporting.git
-> cd issue-reporting
-> bun install --frozen-lockfile
-> bun run package:extensions
-> ```
->
-> Les deux `.zip` et `SHA256SUMS` sont dans `dist/packages/`. Sautez « Télécharger » et continuez à
-> « Installer ».
-<!-- unpublished:end -->
-
 ## Pour qui
 
 Pour une personne qui veut décrire un problème constaté sur une page web, avec une capture dont

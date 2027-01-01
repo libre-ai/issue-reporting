@@ -20,7 +20,7 @@ d'exploitation. Ils suivent le canal
 
 ## État
 
-Extension expérimentale. Aucune version n'est publiée ni soumise à un magasin.
+Extension expérimentale. La [version 0.1.0](https://github.com/libre-ai/issue-reporting/releases/tag/v0.1.0) s'installe à la main ; aucune n'est soumise à un magasin.
 
 | Navigateur | Ce qui est rejoué | Ce qui ne l'est pas |
 | --- | --- | --- |
