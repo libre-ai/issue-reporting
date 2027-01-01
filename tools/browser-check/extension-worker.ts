@@ -7,11 +7,7 @@
 // with the state it was stuck in rather than a generic timeout.
 
 export type WorkerReadinessState =
-  | "unbound"
-  | "runtime-pending"
-  | "tabs-pending"
-  | "ready"
-  | "unexpected";
+  "unbound" | "runtime-pending" | "tabs-pending" | "ready" | "unexpected";
 
 export interface WorkerReadiness {
   polls: number;

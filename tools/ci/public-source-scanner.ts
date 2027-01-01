@@ -2,7 +2,7 @@
 import { isIP } from "node:net";
 import { domainToASCII } from "node:url";
 
-import { DecodingMode, EntityDecoder, htmlDecodeTree } from "entities/decode";
+import { DecodingMode, HtmlEntityDecoder } from "entities/decode";
 
 const credentialMarker =
   /(?:sk_live_[A-Za-z0-9_-]{8,}|sk-(?:proj|svcacct)-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN (?:(?:(?:RSA|DSA|EC|OPENSSH|ENCRYPTED) )?PRIVATE KEY|PGP PRIVATE KEY BLOCK)-----)/;
@@ -176,7 +176,7 @@ function decodeHtmlProjection(source: SourceProjection): SourceProjection {
   const parts: string[] = [];
   const origins: number[] = [];
   let emitted = "";
-  const decoder = new EntityDecoder(htmlDecodeTree, (codePoint) => {
+  const decoder = new HtmlEntityDecoder((codePoint) => {
     emitted += String.fromCodePoint(codePoint);
   });
   let copiedUntil = 0;

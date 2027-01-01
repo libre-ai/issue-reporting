@@ -87,12 +87,42 @@ const calls = new Map<
     timer: ReturnType<typeof setTimeout>;
   }
 >();
+const eventWaiters = new Set<{
+  method: string;
+  sessionId: string;
+  resolve: () => void;
+  timer: ReturnType<typeof setTimeout>;
+}>();
+/**
+ * Resolves on the next `method` event of a session; ask before the command that causes it. The
+ * domain must be enabled in that session.
+ */
+function nextEvent(method: string, sessionId: string, what: string): Promise<void> {
+  return new Promise((resolveEvent, rejectEvent) => {
+    const timer = setTimeout(() => {
+      eventWaiters.delete(waiter);
+      rejectEvent(new Error(`Browser assertion timeout: waited for ${what}`));
+    }, 25000);
+    const waiter = {
+      method,
+      sessionId,
+      timer,
+      resolve: () => {
+        clearTimeout(timer);
+        resolveEvent();
+      },
+    };
+    eventWaiters.add(waiter);
+  });
+}
 function handleMessage(chunk: Buffer): void {
   pending += chunk.toString("utf8");
   let separator = pending.indexOf("\0");
   while (separator >= 0) {
     const message = JSON.parse(pending.slice(0, separator)) as {
       id?: number;
+      method?: string;
+      sessionId?: string;
       result?: Record<string, unknown>;
       error?: { code: number; message: string };
     };
@@ -108,6 +138,12 @@ function handleMessage(chunk: Buffer): void {
           );
         else call.resolve(message.result ?? {});
       }
+    } else if (message.method !== undefined) {
+      for (const waiter of [...eventWaiters])
+        if (waiter.method === message.method && waiter.sessionId === message.sessionId) {
+          eventWaiters.delete(waiter);
+          waiter.resolve();
+        }
     }
     separator = pending.indexOf("\0");
   }
@@ -155,10 +191,23 @@ async function evaluate(session: string, expression: string): Promise<unknown> {
   }
   return (reply.result as { value?: unknown }).value;
 }
-async function waitFor(check: () => Promise<boolean>): Promise<void> {
+/**
+ * Polls `check`. On the deadline the error names `what` was awaited and, when `seen` is given,
+ * what the browser showed instead: the receipt then tells which wait failed and why.
+ */
+async function waitFor(
+  what: string,
+  check: () => Promise<boolean>,
+  seen?: () => Promise<unknown>,
+): Promise<void> {
   const deadline = Date.now() + 25000;
   while (!(await check())) {
-    if (Date.now() > deadline) throw new Error("Browser assertion timeout");
+    if (Date.now() > deadline) {
+      const observed = seen
+        ? `; seen: ${JSON.stringify(await seen().catch(() => "unavailable"))}`
+        : "";
+      throw new Error(`Browser assertion timeout: waited for ${what}${observed}`);
+    }
     await Bun.sleep(100);
   }
 }
@@ -189,6 +238,33 @@ const steps = evidence.steps as string[];
 // Wait for the popup's own button as well as the load.
 const popupReady =
   "document.readyState === 'complete' && document.getElementById('capture') !== null";
+/** What a popup shows, reported when a wait on it runs out. */
+const popupSeen =
+  "({ consentShown: !document.getElementById('consent')?.hidden, actionsShown: !document.getElementById('actions')?.hidden, status: document.getElementById('status')?.textContent })";
+/** What the review page shows, reported when a wait on it runs out. */
+const editorSeen =
+  "({ status: document.getElementById('status')?.textContent, captureStillInAddress: location.hash !== '' })";
+/**
+ * The review page keeps the capture nonce in its address, so that a reload shows the capture
+ * again, until the person first clicks or types: only a real input event counts, which
+ * `element.click()` from an evaluation is not. Without this click the nonce left the address
+ * only when an evaluation carrying a user gesture happened to land before the page finished
+ * loading its capture; otherwise the later reload showed the capture again instead of an empty
+ * page.
+ */
+async function firstTouch(session: string): Promise<void> {
+  for (const type of ["mousePressed", "mouseReleased"])
+    await cdp(
+      "Input.dispatchMouseEvent",
+      { type, x: 1, y: 1, button: "left", clickCount: 1 },
+      session,
+    );
+  await waitFor(
+    "the capture nonce to leave the review page address after the first click",
+    async () => (await evaluate(session, "location.hash === ''")) === true,
+    () => evaluate(session, editorSeen),
+  );
+}
 try {
   // The first reply waits for the browser to start, which a cold runner stretches past the
   // per-call deadline (see BROWSER_STARTUP_MS); later calls keep their own deadline.
@@ -198,6 +274,7 @@ try {
   });
   const storageSession = await attach(String(storageTarget.targetId));
   await waitFor(
+    "the storage qualification result",
     async () => (await evaluate(storageSession, "'storageQualification' in globalThis")) === true,
   );
   evidence.storageProbe = await evaluate(storageSession, "globalThis.storageQualification");
@@ -220,7 +297,7 @@ try {
   if (typeof id !== "string") throw new Error("Extension installation returned no id");
   steps.push("extension-installed");
   let worker: Target | undefined;
-  await waitFor(async () => {
+  await waitFor("the extension service worker target", async () => {
     worker = (await targets()).find(
       (target) =>
         target.type === "service_worker" && target.url === `chrome-extension://${id}/background.js`,
@@ -236,9 +313,16 @@ try {
   );
   await evaluate(
     workerSession,
-    "globalThis.qualificationCaptureCalls = 0; const originalCapture = chrome.tabs.captureVisibleTab.bind(chrome.tabs); chrome.tabs.captureVisibleTab = (...args) => { globalThis.qualificationCaptureCalls++; return originalCapture(...args); };",
+    // The capture is refused when the active tab is not a web page or when any tab changes
+    // while it is taken: the log keeps what the background saw, so that the receipt can
+    // explain a refusal. Each entry carries the milliseconds since the log started.
+    "globalThis.qualificationTabEvents = []; const logStart = Date.now(); const log = (entry) => { globalThis.qualificationTabEvents.push((Date.now() - logStart) + 'ms ' + entry); };" +
+      "globalThis.qualificationCaptureCalls = 0; const originalCapture = chrome.tabs.captureVisibleTab.bind(chrome.tabs); chrome.tabs.captureVisibleTab = (...args) => { globalThis.qualificationCaptureCalls++; log('captureVisibleTab'); return originalCapture(...args); };" +
+      "const originalQuery = chrome.tabs.query.bind(chrome.tabs); globalThis.qualificationTabStatuses = async () => (await originalQuery({})).map((tab) => tab.status); chrome.tabs.query = async (...args) => { const found = await originalQuery(...args); log('query ' + JSON.stringify(args[0]) + ' -> ' + JSON.stringify(found.map((tab) => [tab.id, tab.url ?? null, tab.status]))); return found; };" +
+      "chrome.tabs.onUpdated.addListener((tab, change) => { log('updated ' + tab + ' ' + JSON.stringify(change)); }); chrome.tabs.onActivated.addListener((active) => { log('activated ' + active.tabId); });",
   );
-  evidence.instrumentation = "captureVisibleTab call counter forwarding the original native API";
+  evidence.instrumentation =
+    "captureVisibleTab call counter and tabs.query log forwarding the original native APIs; tab event log";
 
   await cdp("Browser.setDownloadBehavior", {
     behavior: "allow",
@@ -250,6 +334,7 @@ try {
   });
   const page = await attach(String(targetId));
   await waitFor(
+    "the fixture page title",
     async () => (await evaluate(page, "document.title === 'Synthetic capture fixture'")) === true,
   );
   await evaluate(
@@ -257,13 +342,26 @@ try {
     "document.getElementById('add').click(); document.getElementById('count').value",
   );
   await cdp("Target.activateTarget", { targetId });
+  // Seen with Chrome 159: when the action is invoked while the tab still loads, the popup
+  // opens but the extension is not given the tab's address, and the capture is refused as not
+  // being a web page. The title above is set before the load ends, so wait for what the browser
+  // itself reports about its tabs.
+  await waitFor(
+    "every tab to have finished loading before the action is invoked",
+    async () =>
+      (await evaluate(
+        workerSession,
+        "globalThis.qualificationTabStatuses().then((statuses) => statuses.length > 0 && statuses.every((status) => status === 'complete'))",
+      )) === true,
+    () => evaluate(workerSession, "globalThis.qualificationTabStatuses()"),
+  );
   const tabTarget = (await targets()).find(
     (target) => target.type === "tab" && target.url === `http://127.0.0.1:${fixture.port}/`,
   );
   evidence.targetTypes = (await targets()).map((target) => target.type);
   await cdp("Extensions.triggerAction", { id, targetId: tabTarget?.targetId ?? targetId });
   let popup: Target | undefined;
-  await waitFor(async () => {
+  await waitFor("the popup target of the first action", async () => {
     popup = (await targets()).find((t) => t.url === `chrome-extension://${id}/popup.html`);
     return !!popup;
   });
@@ -273,34 +371,61 @@ try {
     throw new Error("Popup invoked capture without explicit action");
   steps.push("popup-open-zero-native-capture-calls");
   const popupSession = await attach(popup?.targetId ?? "");
-  await waitFor(async () => (await evaluate(popupSession, popupReady)) === true);
+  await waitFor(
+    "the first popup document and its capture button",
+    async () => (await evaluate(popupSession, popupReady)) === true,
+  );
+  // The popup shows nothing to click until the background has answered whether the person
+  // agreed. A person waits for the request to appear; clicking the still hidden button would
+  // leave what the popup shows next to the order in which two answers arrive.
+  await waitFor(
+    "the agreement request shown by the first popup",
+    async () =>
+      (await evaluate(popupSession, "document.getElementById('consent').hidden === false")) ===
+      true,
+    () => evaluate(popupSession, popupSeen),
+  );
   await evaluate(popupSession, "document.getElementById('agree').click()");
   await waitFor(
+    "the popup actions shown after the agreement",
     async () =>
       (await evaluate(popupSession, "document.getElementById('actions').hidden === false")) ===
       true,
+    () => evaluate(popupSession, popupSeen),
   );
   await evaluate(popupSession, "document.getElementById('capture').click()");
   let editor: Target | undefined;
-  await waitFor(async () => {
-    editor = (await targets()).find((t) =>
-      t.url.startsWith(`chrome-extension://${id}/editor.html`),
-    );
-    return !!editor;
-  });
+  await waitFor(
+    "the editor target opened by the capture",
+    async () => {
+      editor = (await targets()).find((t) =>
+        t.url.startsWith(`chrome-extension://${id}/editor.html`),
+      );
+      return !!editor;
+    },
+    // The popup closes itself once the capture is accepted: "unavailable" then means it did.
+    async () => ({
+      popup: await evaluate(popupSession, popupSeen).catch(() => "unavailable"),
+      tabEvents: await evaluate(workerSession, "globalThis.qualificationTabEvents"),
+    }),
+  );
   let session = await attach(editor?.targetId ?? "");
   // The editor target exists before its document is parsed; reading the
   // preview element earlier throws instead of letting waitFor poll again.
   await waitFor(
+    "the editor document to finish loading",
     async () => (await evaluate(session, "document.readyState === 'complete'")) === true,
   );
   await waitFor(
+    "the captured screenshot shown in the editor",
     async () =>
       (await evaluate(
         session,
         "document.getElementById('screenshot')?.hidden === false && document.getElementById('screenshot').naturalWidth > 0",
       )) === true,
+    () => evaluate(session, editorSeen),
   );
+  await firstTouch(session);
   if ((await evaluate(workerSession, "globalThis.qualificationCaptureCalls")) !== 1)
     throw new Error("Expected exactly one explicit native capture");
   steps.push("explicit-active-tab-capture-preview");
@@ -313,11 +438,13 @@ try {
     evaluate(session, `document.getElementById(${JSON.stringify(id)}).click()`);
   const status = async (text: string) =>
     waitFor(
+      `the status ${JSON.stringify(text)} in the editor`,
       async () =>
         (await evaluate(
           session,
           `document.getElementById('status')?.textContent?.includes(${JSON.stringify(text)})`,
         )) === true,
+      () => evaluate(session, editorSeen),
     );
   for (const [id, value] of Object.entries({
     expected: "Counter shows 1",
@@ -343,7 +470,7 @@ try {
       session,
       `(async()=>{const image=document.getElementById('screenshot');const bitmap=await createImageBitmap(await (await fetch(image.src)).blob());const canvas=new OffscreenCanvas(bitmap.width,bitmap.height);const context=canvas.getContext('2d');context.drawImage(bitmap,0,0);const pixels=context.getImageData(0,0,bitmap.width,bitmap.height).data;return bitmap.width===400&&bitmap.height===300&&pixels.every((value,index)=>value===(index%4===3?255:0));})()`,
     )) === true;
-  await waitFor(redactedPixels);
+  await waitFor("the cropped and masked screenshot to be opaque black", redactedPixels);
   steps.push("decoded-redaction-every-pixel-opaque-black");
   await fill("passphrase", "synthetic qualification phrase");
   await fill("passphrase-confirm", "synthetic qualification phrase");
@@ -376,7 +503,7 @@ try {
   await cdp("Target.activateTarget", { targetId });
   await cdp("Extensions.triggerAction", { id, targetId: tabTarget?.targetId ?? targetId });
   let quotaPopup: Target | undefined;
-  await waitFor(async () => {
+  await waitFor("the popup target of the second action", async () => {
     // The first popup closes itself after its capture, but its target can still be listed:
     // only a target other than that one is the popup this action opened.
     quotaPopup = (await targets()).find(
@@ -386,10 +513,20 @@ try {
     return !!quotaPopup;
   });
   const quotaPopupSession = await attach(quotaPopup?.targetId ?? "");
-  await waitFor(async () => (await evaluate(quotaPopupSession, popupReady)) === true);
+  await waitFor(
+    "the second popup document and its capture button",
+    async () => (await evaluate(quotaPopupSession, popupReady)) === true,
+  );
+  await waitFor(
+    "the actions shown by the second popup, the agreement being recorded",
+    async () =>
+      (await evaluate(quotaPopupSession, "document.getElementById('actions').hidden === false")) ===
+      true,
+    () => evaluate(quotaPopupSession, popupSeen),
+  );
   await evaluate(quotaPopupSession, "document.getElementById('capture').click()");
   let quotaEditor: Target | undefined;
-  await waitFor(async () => {
+  await waitFor("the second editor target opened by the capture", async () => {
     quotaEditor = (await targets()).find(
       (target) =>
         target.type === "page" &&
@@ -400,9 +537,12 @@ try {
   });
   session = await attach(quotaEditor?.targetId ?? "");
   await waitFor(
+    "the second captured screenshot in the editor",
     async () =>
       (await evaluate(session, "document.getElementById('screenshot')?.naturalWidth > 0")) === true,
+    () => evaluate(session, editorSeen),
   );
+  await firstTouch(session);
   await fill("passphrase", "synthetic qualification phrase");
   await click("unlock");
   await status("Coffre déverrouillé");
@@ -422,6 +562,7 @@ try {
     evidence.quota = { overrideAccepted: true, advertisedQuota: 1 };
     await click("save");
     await waitFor(
+      "the save under quota to be refused or accepted",
       async () =>
         (await evaluate(
           session,
@@ -444,7 +585,16 @@ try {
   const durableBeforeRestart = await envelopeSnapshot();
   await click("lock");
   await status("Coffre verrouillé");
+  // Page.reload answers before the new document exists: an evaluation sent then fails with
+  // "Inspected target navigated or closed". The load event says the reloaded page is there.
+  await cdp("Page.enable", {}, session);
+  const reloaded = nextEvent(
+    "Page.loadEventFired",
+    session,
+    "the load event of the review page after its reload",
+  );
   await cdp("Page.reload", {}, session);
+  await reloaded;
   await status("Aucune capture");
   await fill("passphrase", "synthetic qualification phrase");
   await click("unlock");
@@ -526,7 +676,9 @@ try {
   await evaluate(session, FILL_ARCHIVE_PHRASE);
   await click("export");
   await status("Téléchargement");
-  await waitFor(async () => (await readdir(output)).includes("issue-reporting-dossier.enc"));
+  await waitFor("the downloaded encrypted archive", async () =>
+    (await readdir(output)).includes("issue-reporting-dossier.enc"),
+  );
   await openDownload(
     join(output, "issue-reporting-dossier.enc"),
     join(output, "issue-reporting-dossier.zip"),
@@ -577,6 +729,8 @@ try {
 } finally {
   for (const call of calls.values()) clearTimeout(call.timer);
   calls.clear();
+  for (const waiter of eventWaiters) clearTimeout(waiter.timer);
+  eventWaiters.clear();
   current.child.kill("SIGKILL");
   await new Promise<void>((resolveClose) => {
     if (current.child.exitCode !== null || current.child.signalCode !== null) resolveClose();

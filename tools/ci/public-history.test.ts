@@ -695,30 +695,23 @@ describe("inspectReachableHistory", () => {
     ).toThrow("Git data is invalid");
   });
 
-  test.each([
-    ".",
-    "..",
-    "nested/name",
-    `hidden\u2060name`,
-    "line\nbreak",
-  ])("refuses the unsafe direct component %s", (name) => {
-    expect(() =>
-      parseRawGitTree(rawTreeEntry("100644", name), TEST_TREE_OBJECT_ID, TEST_OBJECT_TYPES),
-    ).toThrow("Git data is invalid");
-  });
+  test.each([".", "..", "nested/name", `hidden\u2060name`, "line\nbreak"])(
+    "refuses the unsafe direct component %s",
+    (name) => {
+      expect(() =>
+        parseRawGitTree(rawTreeEntry("100644", name), TEST_TREE_OBJECT_ID, TEST_OBJECT_TYPES),
+      ).toThrow("Git data is invalid");
+    },
+  );
 
-  test.each([
-    ".git",
-    ".GIT",
-    ".git.",
-    ".git ",
-    ".git~1",
-    ".git::$INDEX_ALLOCATION",
-  ])("refuses the strict-fsck dot-git alias %s", (name) => {
-    expect(() =>
-      parseRawGitTree(rawTreeEntry("100644", name), TEST_TREE_OBJECT_ID, TEST_OBJECT_TYPES),
-    ).toThrow("Git data is invalid");
-  });
+  test.each([".git", ".GIT", ".git.", ".git ", ".git~1", ".git::$INDEX_ALLOCATION"])(
+    "refuses the strict-fsck dot-git alias %s",
+    (name) => {
+      expect(() =>
+        parseRawGitTree(rawTreeEntry("100644", name), TEST_TREE_OBJECT_ID, TEST_OBJECT_TYPES),
+      ).toThrow("Git data is invalid");
+    },
+  );
 
   test.each([
     {

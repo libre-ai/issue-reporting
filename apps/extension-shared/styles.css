@@ -105,13 +105,13 @@ pre {
   display: inline-block;
   max-width: 100%;
 }
-.preview img:not([hidden]),
-.preview video:not([hidden]) {
-  display: block;
-}
 .preview img {
   cursor: crosshair;
   touch-action: none;
+}
+.preview img:not([hidden]),
+.preview video:not([hidden]) {
+  display: block;
 }
 /* The bottom strip stays free for the native playback controls. */
 .video-drag {

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { inspectPublicTree } from "./public-boundary";
+import { decodeSensitiveMarkers } from "./public-source-scanner";
 
 describe("inspectPublicTree", () => {
   test("rejects a captured authorization header without echoing it", () => {
@@ -28,17 +29,17 @@ describe("inspectPublicTree", () => {
     });
   });
 
-  test.each([
-    "\u{E0100}",
-    "\u{E0061}",
-  ])("removes supplementary default-ignorable %s before credential checks", (ignorable) => {
-    const obfuscated = `Author${ignorable}ization: Bear${ignorable}er issue_reporting_test_token`;
+  test.each(["\u{E0100}", "\u{E0061}"])(
+    "removes supplementary default-ignorable %s before credential checks",
+    (ignorable) => {
+      const obfuscated = `Author${ignorable}ization: Bear${ignorable}er issue_reporting_test_token`;
 
-    expect(inspectPublicTree([{ path: "notes.txt", content: obfuscated }])).toContainEqual({
-      path: "notes.txt",
-      code: "captured-credential",
-    });
-  });
+      expect(inspectPublicTree([{ path: "notes.txt", content: obfuscated }])).toContainEqual({
+        path: "notes.txt",
+        code: "captured-credential",
+      });
+    },
+  );
 
   test.each([
     ["GitHub token", ["gh", "p_", "A".repeat(24)].join("")],
@@ -88,12 +89,12 @@ describe("inspectPublicTree", () => {
     expect(inspectPublicTree([{ path: "notes.txt", content }])).toEqual([]);
   });
 
-  test.each([
-    "reporter@example.com",
-    "docs/reporter@issue-reporting.test",
-  ])("allows a canonical reserved example path: %s", (path) => {
-    expect(inspectPublicTree([{ path, content: "safe" }])).toEqual([]);
-  });
+  test.each(["reporter@example.com", "docs/reporter@issue-reporting.test"])(
+    "allows a canonical reserved example path: %s",
+    (path) => {
+      expect(inspectPublicTree([{ path, content: "safe" }])).toEqual([]);
+    },
+  );
 
   test("allows a canonical reserved example followed by sentence punctuation", () => {
     const content = ["reporter", "@example.com."].join("");
@@ -259,18 +260,26 @@ describe("inspectPublicTree", () => {
     ["semicolon", ";"],
     ["colon", ":"],
     ["closing parenthesis", ")"],
-  ])("detects and redacts a personal path after a reserved example separated by %s", (_label, separator) => {
-    const path = ["reporter", "@example.com", separator, "admin", "@customer.company", ".har"].join(
-      "",
-    );
+  ])(
+    "detects and redacts a personal path after a reserved example separated by %s",
+    (_label, separator) => {
+      const path = [
+        "reporter",
+        "@example.com",
+        separator,
+        "admin",
+        "@customer.company",
+        ".har",
+      ].join("");
 
-    const findings = inspectPublicTree([{ path, content: "safe" }]);
+      const findings = inspectPublicTree([{ path, content: "safe" }]);
 
-    expect(findings).toContainEqual({ path: "<redacted-path:1>", code: "personal-email" });
-    expect(findings.every(({ path: findingPath }) => findingPath === "<redacted-path:1>")).toBe(
-      true,
-    );
-  });
+      expect(findings).toContainEqual({ path: "<redacted-path:1>", code: "personal-email" });
+      expect(findings.every(({ path: findingPath }) => findingPath === "<redacted-path:1>")).toBe(
+        true,
+      );
+    },
+  );
 
   test.each([
     ["HTML-encoded traversal", "&period;&period;/outside.txt", "unsafe-path"],
@@ -374,13 +383,12 @@ describe("inspectPublicTree", () => {
     expect(JSON.stringify(findings)).not.toContain(encodedSeparator);
   });
 
-  test.each([
-    "docs/café-🦀.txt",
-    "docs/research\u00A0notes.txt",
-    "docs/日本語.txt",
-  ])("allows a legitimate Unicode path: %s", (path) => {
-    expect(inspectPublicTree([{ path, content: "safe" }])).toEqual([]);
-  });
+  test.each(["docs/café-🦀.txt", "docs/research\u00A0notes.txt", "docs/日本語.txt"])(
+    "allows a legitimate Unicode path: %s",
+    (path) => {
+      expect(inspectPublicTree([{ path, content: "safe" }])).toEqual([]);
+    },
+  );
 
   test.each([
     "capture.har",
@@ -399,14 +407,14 @@ describe("inspectPublicTree", () => {
     });
   });
 
-  test.each([
-    "migrations/0001_initial.sql",
-    "database/migrations/0002_index.sql",
-  ])("allows a migration SQL file in a migrations directory", (path) => {
-    expect(inspectPublicTree([{ path, content: "CREATE TABLE example (id INTEGER);" }])).toEqual(
-      [],
-    );
-  });
+  test.each(["migrations/0001_initial.sql", "database/migrations/0002_index.sql"])(
+    "allows a migration SQL file in a migrations directory",
+    (path) => {
+      expect(inspectPublicTree([{ path, content: "CREATE TABLE example (id INTEGER);" }])).toEqual(
+        [],
+      );
+    },
+  );
 
   test.each([
     "migrations%2Fcustomer.sql",
@@ -421,17 +429,15 @@ describe("inspectPublicTree", () => {
     });
   });
 
-  test.each([
-    ".env",
-    "deploy/.env.production",
-    "instances/jira.yaml",
-    "provider-instance.json",
-  ])("rejects instance configuration by path", (path) => {
-    expect(inspectPublicTree([{ path, content: "placeholder" }])).toContainEqual({
-      path,
-      code: "instance-configuration",
-    });
-  });
+  test.each([".env", "deploy/.env.production", "instances/jira.yaml", "provider-instance.json"])(
+    "rejects instance configuration by path",
+    (path) => {
+      expect(inspectPublicTree([{ path, content: "placeholder" }])).toContainEqual({
+        path,
+        code: "instance-configuration",
+      });
+    },
+  );
 
   test("rejects unsafe, duplicated, oversized, and binary entries fail-closed", () => {
     const files = [
@@ -501,5 +507,19 @@ describe("inspectPublicTree", () => {
       { path: "a.txt", code: "captured-credential" },
       { path: "z.txt", code: "captured-credential" },
     ]);
+  });
+});
+
+describe("decodeSensitiveMarkers", () => {
+  // entities 8.0.0 decoded these to unrelated characters and swallowed the text that followed.
+  test.each(["key&eta=value", "a&Gdot b", "x&phivZ;y"])(
+    "leaves %s, which is not a character reference of the HTML standard, as written",
+    (text) => {
+      expect(decodeSensitiveMarkers(text)).toBe(text);
+    },
+  );
+
+  test("decodes a legacy reference without its semicolon", () => {
+    expect(decodeSensitiveMarkers("&notit;")).toBe("\u00ACit;");
   });
 });

@@ -20,14 +20,14 @@ missing, ambiguous, AGPL, SSPL or proprietary license blocks adoption until revi
 
 | Package | Locked version | Declared license |
 | --- | --- | --- |
-| `@biomejs/biome`, platform CLI | 2.5.3 | MIT OR Apache-2.0 |
-| `typescript`, platform binaries | 7.0.2 | Apache-2.0 |
-| `@types/bun`, `bun-types` | 1.3.14 | MIT |
+| `@biomejs/biome`, platform CLI | 2.6.12 | MIT OR Apache-2.0 |
+| `typescript`, platform binaries | 7.1.2 | Apache-2.0 |
+| `@types/bun`, `bun-types` | 1.5.0 | MIT |
 | `@types/node` | 26.4.1 | MIT |
-| `ajv` | 8.20.0 | MIT |
+| `ajv` | 8.21.0 | MIT |
 | `ajv-formats` | 3.0.1 | MIT |
-| `entities` | 8.0.0 | BSD-2-Clause |
-| `fast-deep-equal` | 3.1.3 | MIT |
+| `entities` | 9.0.0 | BSD-2-Clause |
+| `fast-deep-equal` | 3.1.5 | MIT |
 | `fast-uri` | 4.2.3 | BSD-3-Clause |
 | `json-schema-traverse` | 1.0.0 | MIT |
 | `require-from-string` | 2.0.2 | MIT |
