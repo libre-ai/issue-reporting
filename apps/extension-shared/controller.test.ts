@@ -413,6 +413,8 @@ test("the popup is told whether the page can be captured, without a picture bein
   expect(await handle({ kind: "page" }, loading.popup)).toEqual({
     ok: true,
     page: "no-access-loading",
+    tab: 1,
+    window: 2,
   });
   expect(loading.captures()).toBe(0);
   // What the browser says when it fails stays in the background.
@@ -459,5 +461,32 @@ test("a capture refused because a tab changed meanwhile says so, and keeps nothi
   expect(await handle({ kind: "consume", nonce: "kept-nonce" }, moving.editor)).toEqual({
     ok: false,
     error: "capture-expired",
+  });
+});
+
+test("an agreement withdrawn while the page is being looked at gets no answer about it", async () => {
+  const consent = privacy();
+  const slow = pageApi({ url: "https://fixture.invalid/", status: "complete" });
+  const found = await slow.api.tabs.query({ active: true, currentWindow: true });
+  slow.api.tabs.query = async () => {
+    // The person withdraws in another window while the browser is answering.
+    consent.state.agreed = false;
+    return found;
+  };
+  const handle = createController(slow.api, consent.fake);
+  expect(await handle({ kind: "page" }, slow.popup)).toEqual({
+    ok: false,
+    error: "consent-required",
+  });
+});
+
+test("the popup learns which tab its notice is about, and nothing else of it", async () => {
+  const ready = pageApi({ url: "https://fixture.invalid/", status: "complete" });
+  const handle = createController(ready.api, privacy().fake);
+  expect(await handle({ kind: "page" }, ready.popup)).toEqual({
+    ok: true,
+    page: "ready",
+    tab: 1,
+    window: 2,
   });
 });

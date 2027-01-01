@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { CaptureRefused, type CaptureTabs, captureExplicitly, pageState } from "./capture";
+import {
+  CaptureRefused,
+  type CaptureTabs,
+  captureExplicitly,
+  pageMayHaveChanged,
+  pageState,
+} from "./capture";
 
 function fixture() {
   const listeners = new Set<() => void>();
@@ -134,7 +140,7 @@ test.each([
 ] as const)("the active tab is %s", async (_label, tab, expected) => {
   const f = fixture();
   f.tabs.query = async () => [{ id: 7, windowId: 3, ...tab }];
-  expect(await pageState(f.tabs)).toBe(expected);
+  expect(await pageState(f.tabs)).toEqual({ state: expected, tab: 7, window: 3 });
   // Asking takes no picture and leaves no listener behind.
   expect(f.windows).toEqual([]);
   expect(f.listeners.size).toBe(0);
@@ -143,5 +149,24 @@ test.each([
 test("no active tab is a page out of reach", async () => {
   const f = fixture();
   f.tabs.query = async () => [];
-  expect(await pageState(f.tabs)).toBe("no-access");
+  expect(await pageState(f.tabs)).toEqual({ state: "no-access", tab: null, window: null });
+});
+
+test("the page is looked at again only when its own tab starts or ends a load, or gives way", () => {
+  const shown = { state: "loading", tab: 7, window: 3 } as const;
+  expect(pageMayHaveChanged(shown, { tab: 7, status: "complete" })).toBe(true);
+  expect(pageMayHaveChanged(shown, { tab: 7, status: "loading" })).toBe(true);
+  // A title or an icon that changes says nothing new about whether the page can be captured.
+  expect(pageMayHaveChanged(shown, { tab: 7 })).toBe(false);
+  expect(pageMayHaveChanged(shown, { tab: 8, status: "complete" })).toBe(false);
+  expect(pageMayHaveChanged(shown, { activatedIn: 3 })).toBe(true);
+  expect(pageMayHaveChanged(shown, { activatedIn: 4 })).toBe(false);
+});
+
+test("before the first answer, or without a tab, any load or activation is worth a look", () => {
+  expect(pageMayHaveChanged(null, { tab: 8, status: "complete" })).toBe(true);
+  expect(pageMayHaveChanged(null, { activatedIn: 4 })).toBe(true);
+  expect(pageMayHaveChanged(null, { tab: 8 })).toBe(false);
+  const none = { state: "no-access", tab: null, window: null } as const;
+  expect(pageMayHaveChanged(none, { activatedIn: 4 })).toBe(true);
 });

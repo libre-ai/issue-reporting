@@ -5,11 +5,15 @@ Le manifeste (`tools/build/manifest.ts`) demande une seule permission et aucune 
 ## `activeTab`
 
 Français : capturer la partie visible de l'onglet en cours, uniquement après un clic de la personne sur
-l'icône puis sur « Capturer la zone visible ». Sans cette permission il n'y a pas de capture. Elle ne
-donne accès ni aux autres onglets, ni à l'historique, ni à un site en dehors de ce clic.
+l'icône puis sur « Capturer la zone visible ». Elle sert aussi, dès le clic sur l'icône, à lire l'adresse
+de cet onglet pour dire dans la fenêtre si la page peut être capturée. Sans cette permission il n'y a pas
+de capture. Elle ne donne accès ni aux autres onglets, ni à l'historique, ni à un site en dehors de ce
+clic.
 
 English (champ Chrome) : Takes a screenshot of the visible part of the current tab, only after the
-user clicks the toolbar icon and then the capture button. No other tab, site or history is accessed.
+user clicks the toolbar icon and then the capture button. From the click on the icon, it is also used to
+read the address of that tab, to tell the user in the popup whether the page can be captured. No other
+tab, site or history is accessed.
 
 ## Ce qui n'est pas demandé
 

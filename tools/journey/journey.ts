@@ -800,6 +800,22 @@ async function play(
     await capture();
     return "the page went to another site while the popup waited: nothing captured until the icon was clicked again";
   });
+  await step("browser-page-is-said-to-be-out-of-reach", async () => {
+    // Chrome hides the address of its own pages as it hides a web page it gave no access to;
+    // Firefox shows it. Either way the popup must say that such a page cannot be captured.
+    await driver.startLoading(accessNeedsDisplayedPage ? "chrome://version/" : "about:config");
+    await driver.openPopup();
+    await noticeSays(
+      accessNeedsDisplayedPage
+        ? "Les pages du navigateur lui-même (réglages, nouvel onglet, page vide) ne peuvent pas être capturées"
+        : "Cette page ne peut pas être capturée",
+    );
+    const status = await refusedCapture();
+    if (!status.includes("au-dessus des boutons") || (await pageNotice()) === "")
+      throw new Error(`The refusal gives no reason: "${status}"`);
+    await closePopup();
+    return "a page of the browser itself: the popup says it cannot be captured, and refuses";
+  });
   await step("closed-tab-is-not-captured", async () => {
     await driver.startLoading(`${OTHER_ORIGIN}/fermee`);
     await driver.openPopup();

@@ -37,6 +37,8 @@ export type Reply =
       reopened?: boolean;
       consented?: boolean;
       page?: PageState;
+      tab?: number | null;
+      window?: number | null;
     }
   | { ok: false; error: string };
 
@@ -153,7 +155,10 @@ export function createController(
     }
     if (message.kind === "page") {
       try {
-        return { ok: true, page: await pageState(api.tabs) };
+        const shown = await pageState(api.tabs);
+        // Withdrawn while the browser was answering: nothing is said of the page.
+        if (!(await privacy.granted())) return refused;
+        return { ok: true, page: shown.state, tab: shown.tab, window: shown.window };
       } catch {
         return { ok: false, error: "capture-unavailable" };
       }

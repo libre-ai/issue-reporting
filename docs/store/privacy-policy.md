@@ -20,9 +20,16 @@ effacés. Les fichiers déjà téléchargés restent.
 - la vidéo de la source que vous choisissez ; le son n'est pris que si vous cochez la case ;
 - les textes que vous saisissez.
 
-Une fois votre accord donné, l'adresse de l'onglet est lue quand vous ouvrez la fenêtre de l'extension et
-au moment de la capture, pour dire si la page peut être capturée et refuser les pages autres que `http` et
-`https`. Elle n'est pas conservée.
+Une fois votre accord donné, l'adresse de l'onglet affiché est lue pour dire si la page peut être capturée
+et refuser les pages autres que `http` et `https`. Elle est lue :
+
+- quand la fenêtre de l'extension affiche ses boutons ;
+- tant que cette fenêtre reste ouverte, chaque fois que cet onglet commence ou finit de charger une page,
+  et chaque fois qu'un autre onglet prend sa place dans la même fenêtre du navigateur ;
+- quand vous cliquez « Capturer la zone visible » : avant et après la prise de l'image, puis une fois de
+  plus si la capture est refusée.
+
+L'adresse des autres onglets n'est pas lue. Aucune n'est conservée.
 
 ## Les catégories de données que cela peut contenir
 
@@ -116,8 +123,16 @@ memory are forgotten and open review tabs are wiped. Files already downloaded re
 - a video of the source you choose; sound only if you tick the box;
 - the text you type.
 
-Once you have agreed, the tab address is read when you open the extension popup and when capturing, to say
-whether the page can be captured and to refuse pages other than `http` and `https`. It is not kept.
+Once you have agreed, the address of the tab in front is read to say whether the page can be captured and
+to refuse pages other than `http` and `https`. It is read:
+
+- when the extension popup shows its buttons;
+- while that popup stays open, each time this tab starts or finishes loading a page, and each time another
+  tab takes its place in the same browser window;
+- when you click the capture button: before and after the picture is taken, then once more if the capture
+  is refused.
+
+The address of other tabs is not read. None is kept.
 
 ## The categories of data this can contain
 

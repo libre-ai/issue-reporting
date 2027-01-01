@@ -37,16 +37,33 @@ export function pageNotice(state: PageState): string {
     case "no-access-loading":
       return `La page charge encore : le navigateur n’a pas donné à l’extension l’accès à cet onglet. Quand la page est affichée, ${AGAIN}`;
     case "no-access":
-      return `Le navigateur n’a pas donné à l’extension l’accès à cet onglet : il ne le donne qu’au clic sur son icône. Pour capturer, ${AGAIN}`;
+      // Chrome shows its own pages (settings, new tab, empty page) exactly like a web page it
+      // has not given access to: the advice is for a web page, and the rest is said too.
+      return `Le navigateur n’a pas donné à l’extension l’accès à cet onglet. Si c’est une page web, ${AGAIN} Les pages du navigateur lui-même (réglages, nouvel onglet, page vide) ne peuvent pas être capturées.`;
     case "not-web":
       return "Cette page ne peut pas être capturée : seules les pages web (http ou https) le sont. Créer ou reprendre un brouillon reste possible.";
   }
 }
 
-/** What the popup says when the background refuses to capture or to open the review page. */
+/** What the popup says when the review page cannot be opened. */
+export const OPEN_REFUSAL = "Ouverture impossible. Vérifiez les permissions, puis réessayez.";
+
+/** What the popup says when the background refuses to capture. */
 export function captureRefusalNotice(code: string): string {
   if (code === "capture-changed")
     return "La page a changé pendant la capture : rien n’a été gardé. Réessayez quand elle est stable.";
   if (code === "capture-busy") return "Une capture est déjà en cours : attendez qu’elle aboutisse.";
-  return "Ouverture impossible. Vérifiez les permissions et gardez la page web active, puis réessayez.";
+  // Chrome shows its extension store as an ordinary web page, then refuses the picture.
+  return "La capture n’a pas eu lieu. Le navigateur refuse certaines pages, comme son magasin d’extensions : elles ne peuvent pas être capturées. Sur une autre page web, gardez-la active, puis réessayez.";
+}
+
+/**
+ * What the status line says when a capture is refused because the page is out of reach.
+ * `notice` is what the popup shows above its buttons at that moment: when it is empty, the
+ * status gives the reason itself.
+ */
+export function unavailableStatus(notice: string): string {
+  if (notice !== "")
+    return "La capture n’a pas eu lieu : la raison est indiquée au-dessus des boutons.";
+  return `La capture n’a pas eu lieu : le navigateur n’a pas donné à l’extension l’accès à cet onglet, ou ce n’est pas une page web. Sur une page web affichée, ${AGAIN}`;
 }

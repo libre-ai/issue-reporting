@@ -134,7 +134,7 @@ fichier. Vos brouillons sont retrouvés. Si au contraire vous cliquez **Supprime
 ## Premier signalement
 
 1. Ouvrez la page qui pose problème (une adresse `http` ou `https` ; les pages internes du
-   navigateur sont refusées).
+   navigateur sont refusées, ainsi que le magasin d'extensions dans Chrome).
 2. Cliquez l'icône Issue Reporting. La première fois, lisez ce que l'extension traite et cliquez
    **J'accepte ce traitement** ; sans cela rien n'est capturé. Attendez que la page soit affichée
    avant de cliquer l'icône : dans Chrome, un clic sur une page qui n'a encore rien affiché ne donne

@@ -43,7 +43,7 @@ Le même traitement vaut pour toutes :
 | Authentication information | oui | un identifiant, un mot de passe ou un jeton affichés en clair ; l'extension ne lit ni cookie ni champ de mot de passe |
 | Website content and resources | oui | c'est l'objet de la capture et de la vidéo |
 | Form data | oui | les valeurs visibles d'un formulaire |
-| Web browsing activity | oui | la capture montre une page consultée ; une vidéo d'écran peut montrer adresses et onglets ; l'adresse de l'onglet est lue, à l'ouverture de la fenêtre et à la capture, pour dire si la page peut être capturée et refuser les pages autres que `http` et `https`, sans être conservée |
+| Web browsing activity | oui | la capture montre une page consultée ; une vidéo d'écran peut montrer adresses et onglets ; l'adresse de l'onglet affiché, et de lui seul, est lue pour dire si la page peut être capturée et refuser les pages autres que `http` et `https` : quand la fenêtre affiche ses boutons, tant qu'elle reste ouverte à chaque début ou fin de chargement de cet onglet et quand un autre onglet prend sa place, puis à la capture ; elle n'est pas conservée |
 | Personal communications | oui | une messagerie affichée |
 | User-generated content | oui | les textes saisis, les captures, les vidéos et le son |
 
