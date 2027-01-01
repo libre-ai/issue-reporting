@@ -1,9 +1,24 @@
 # SPDX-FileCopyrightText: 2026 Libre AI contributors
 # SPDX-License-Identifier: EUPL-1.2
-# Actions and the Bun image (toolchains/bun/Dockerfile). No `bun` ecosystem entry:
-# Dependabot did not read bun.lock lockfileVersion 2 (dependabot-core#16026).
+# One grouped pull request per ecosystem and per week; the Bun image
+# (toolchains/bun/Dockerfile) stays daily.
 version: 2
 updates:
+  - package-ecosystem: bun
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: "chore(deps)"
+    cooldown:
+      default-days: 3
+    groups:
+      bun:
+        patterns:
+          - "*"
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
@@ -16,6 +31,9 @@ updates:
       prefix: "chore(deps)"
     cooldown:
       default-days: 3
+    ignore:
+      # The workflow commit and `tooling_ref` move together, by hand.
+      - dependency-name: "libre-ai/project-governance*"
     groups:
       github-actions:
         patterns:
