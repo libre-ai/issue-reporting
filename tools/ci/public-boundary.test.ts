@@ -81,7 +81,7 @@ describe("inspectPublicTree", () => {
     "reporter@example.org",
     "reporter@issue-reporting.test",
     "reporter@issue-reporting.invalid",
-    "Install @libre-ai/governance from the pinned commit.",
+    "Install @libre-ai/issue-reporting from the pinned commit.",
     "package@1.2.3",
     "release@2",
   ])("allows canonical reserved examples, package scopes, and version notation", (content) => {
