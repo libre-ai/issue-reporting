@@ -381,3 +381,172 @@ test("an agreement withdrawn while a capture is being taken keeps nothing", asyn
   });
   expect(opened).toEqual([]);
 });
+
+function pageApi(tab: { url?: string; status?: string }) {
+  let captures = 0;
+  const listeners = new Set<() => void>();
+  const api: ExtensionApi = {
+    runtime: { id: "test", getURL: (path) => `chrome-extension://fixture/${path}` },
+    tabs: {
+      query: async () => [{ id: 1, windowId: 2, ...tab }],
+      captureVisibleTab: async () => {
+        captures++;
+        for (const listener of listeners) listener();
+        return "data:image/png;base64,c3ludGhldGlj";
+      },
+      create: async () => {},
+      onActivated: { addListener() {}, removeListener() {} },
+      onUpdated: {
+        addListener: (listener) => listeners.add(listener),
+        removeListener: (listener) => listeners.delete(listener),
+      },
+    },
+  };
+  const popup = { id: api.runtime.id, url: api.runtime.getURL("popup.html") };
+  const editor = { id: api.runtime.id, url: api.runtime.getURL("editor.html") };
+  return { api, popup, editor, captures: () => captures };
+}
+
+test("the popup is told whether the page can be captured, without a picture being taken", async () => {
+  const loading = pageApi({ status: "loading" });
+  const handle = createController(loading.api, privacy().fake);
+  expect(await handle({ kind: "page" }, loading.popup)).toEqual({
+    ok: true,
+    page: "no-access-loading",
+    tab: 1,
+    window: 2,
+  });
+  expect(loading.captures()).toBe(0);
+  // What the browser says when it fails stays in the background.
+  loading.api.tabs.query = async () => {
+    throw new Error("sensitive diagnostic");
+  };
+  expect(await handle({ kind: "page" }, loading.popup)).toEqual({
+    ok: false,
+    error: "capture-unavailable",
+  });
+  // Only the popup may ask, and only once the person has agreed.
+  expect(await handle({ kind: "page" }, loading.editor)).toEqual({
+    ok: false,
+    error: "not-authorized",
+  });
+  expect(
+    await createController(loading.api, privacy(false).fake)({ kind: "page" }, loading.popup),
+  ).toEqual({ ok: false, error: "consent-required" });
+});
+
+test("a capture refused because the page is out of reach says so, and keeps nothing", async () => {
+  const loading = pageApi({ status: "loading" });
+  const handle = createController(loading.api, privacy().fake);
+  expect(await handle({ kind: "capture" }, loading.popup)).toEqual({
+    ok: false,
+    error: "page-unavailable",
+  });
+  expect(loading.captures()).toBe(0);
+});
+
+test("a capture refused because a tab changed meanwhile says so, and keeps nothing", async () => {
+  const moving = pageApi({ url: "https://fixture.invalid/", status: "loading" });
+  const handle = createController(
+    moving.api,
+    privacy().fake,
+    () => 0,
+    () => "kept-nonce",
+  );
+  expect(await handle({ kind: "capture" }, moving.popup)).toEqual({
+    ok: false,
+    error: "capture-changed",
+  });
+  expect(moving.captures()).toBe(1);
+  expect(await handle({ kind: "consume", nonce: "kept-nonce" }, moving.editor)).toEqual({
+    ok: false,
+    error: "capture-expired",
+  });
+});
+
+test("an agreement withdrawn while the page is being looked at gets no answer about it", async () => {
+  const consent = privacy();
+  const slow = pageApi({ url: "https://fixture.invalid/", status: "complete" });
+  const found = await slow.api.tabs.query({ active: true, currentWindow: true });
+  slow.api.tabs.query = async () => {
+    // The person withdraws in another window while the browser is answering.
+    consent.state.agreed = false;
+    return found;
+  };
+  const handle = createController(slow.api, consent.fake);
+  expect(await handle({ kind: "page" }, slow.popup)).toEqual({
+    ok: false,
+    error: "consent-required",
+  });
+});
+
+test("the popup learns which tab its notice is about, and nothing else of it", async () => {
+  const ready = pageApi({ url: "https://fixture.invalid/", status: "complete" });
+  const handle = createController(ready.api, privacy().fake);
+  expect(await handle({ kind: "page" }, ready.popup)).toEqual({
+    ok: true,
+    page: "ready",
+    tab: 1,
+    window: 2,
+  });
+});
+
+test.each(["capture", "open"] as const)(
+  "an agreement withdrawn while the review tab opens closes it: %s",
+  async (kind) => {
+    const consent = privacy();
+    const page = pageApi({ url: "https://fixture.invalid/", status: "complete" });
+    const closed: number[] = [];
+    let opened = 0;
+    page.api.tabs.create = async () => {
+      opened++;
+      // The person withdraws in another window while the browser opens the tab.
+      consent.state.agreed = false;
+      return { id: 41 };
+    };
+    page.api.tabs.captureVisibleTab = async () => "data:image/png;base64,c3ludGhldGlj";
+    page.api.tabs.remove = async (tab) => {
+      closed.push(tab);
+    };
+    const handle = createController(
+      page.api,
+      consent.fake,
+      () => 0,
+      () => "withdrawn-nonce",
+    );
+    expect(await handle({ kind }, page.popup)).toEqual({ ok: false, error: "consent-required" });
+    expect(closed).toEqual([41]);
+    // Closing it must not bring it back, and nothing stays held for a later agreement.
+    expect(opened).toBe(1);
+    consent.state.agreed = true;
+    expect(await handle({ kind: "consume", nonce: "withdrawn-nonce" }, page.editor)).toEqual({
+      ok: false,
+      error: "capture-expired",
+    });
+  },
+);
+
+test("a tab that cannot be closed does not change the answer to a withdrawn agreement", async () => {
+  for (const kind of ["capture", "open"]) {
+    const { fake, state } = privacy();
+    const api: ExtensionApi = {
+      runtime: { id: "test", getURL: (path) => `moz-extension://fixture/${path}` },
+      tabs: {
+        query: async () => [{ id: 1, windowId: 2, url: "https://fixture.invalid/" }],
+        captureVisibleTab: async () => "data:image/png;base64,c3ludGhldGlj",
+        create: async () => {
+          state.agreed = false;
+          return { id: 41 };
+        },
+        remove: async () => {
+          throw new Error("cannot close");
+        },
+        onActivated: { addListener() {}, removeListener() {} },
+        onUpdated: { addListener() {}, removeListener() {} },
+      },
+    };
+    const handle = createController(api, fake);
+    const popup = { id: api.runtime.id, url: api.runtime.getURL("popup.html") };
+    expect(await handle({ kind }, popup)).toEqual({ ok: false, error: "consent-required" });
+  }
+});

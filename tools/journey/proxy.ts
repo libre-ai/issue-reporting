@@ -11,8 +11,18 @@ export interface ProxiedRequest {
   served: boolean;
 }
 export const FIXTURE_ORIGIN = "http://fixture.test";
+/** A second site serving the same files: going there from the fixture changes origin. */
+export const OTHER_ORIGIN = "http://autre.test";
+const ORIGINS = [FIXTURE_ORIGIN, OTHER_ORIGIN];
 
-export async function startProxy(files: Record<string, { type: string; body: string }>) {
+export interface ProxiedFile {
+  type: string;
+  body: string;
+  /** The answer is sent once this settles: a page that is slow to load, or never done. */
+  held?: Promise<void>;
+}
+
+export async function startProxy(files: Record<string, ProxiedFile>) {
   const requests: ProxiedRequest[] = [];
   const server: Server = createServer((socket) => {
     let head = "";
@@ -22,18 +32,21 @@ export async function startProxy(files: Record<string, { type: string; body: str
       if (!head.includes("\r\n\r\n")) return;
       const [method = "", target = ""] = head.slice(0, head.indexOf("\r\n")).split(" ");
       head = "";
-      const file = target.startsWith(`${FIXTURE_ORIGIN}/`)
-        ? files[target.slice(FIXTURE_ORIGIN.length)]
-        : undefined;
+      const file =
+        ORIGINS.map((origin) =>
+          target.startsWith(`${origin}/`) ? files[target.slice(origin.length)] : undefined,
+        ).find((found) => found !== undefined) ?? undefined;
       requests.push({ at: new Date().toISOString(), method, target, served: !!file });
       const body = Buffer.from(file?.body ?? "");
-      socket.end(
-        Buffer.concat([
-          Buffer.from(
-            `HTTP/1.1 ${file ? "200 OK" : "403 Forbidden"}\r\nContent-Type: ${file?.type ?? "text/plain"}\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n`,
-          ),
-          body,
-        ]),
+      void (file?.held ?? Promise.resolve()).then(() =>
+        socket.end(
+          Buffer.concat([
+            Buffer.from(
+              `HTTP/1.1 ${file ? "200 OK" : "403 Forbidden"}\r\nContent-Type: ${file?.type ?? "text/plain"}\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n`,
+            ),
+            body,
+          ]),
+        ),
       );
     });
   });

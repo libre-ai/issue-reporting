@@ -10,6 +10,13 @@ export interface Driver {
   /** Loads the extension from the built ZIP. */
   install(packageZip: string): Promise<void>;
   openFixture(): Promise<void>;
+  /**
+   * Sends the fixture tab to `url` and returns as soon as the browser shows that address,
+   * without waiting for the page to finish loading.
+   */
+  startLoading(url: string): Promise<void>;
+  /** Closes the fixture tab, as the person would; another tab becomes the current one. */
+  closeFixture(): Promise<void>;
   /** Opens any address in the current window: the recipient has no extension. */
   openPage(url: string): Promise<void>;
   /** Picks a file in a file input, as the file chooser would. */
@@ -20,6 +27,8 @@ export interface Driver {
   popupEvaluate(expression: string): Promise<unknown>;
   popupClick(id: string): Promise<void>;
   editorIsOpen(): Promise<boolean>;
+  /** How many review tabs are open. */
+  reviewTabs(): Promise<number>;
   /** Makes the review tab current again, after a popup was opened over the fixture. */
   selectReviewTab(): Promise<void>;
   /** Clicks "Capturer" in the popup and switches to the review tab. */

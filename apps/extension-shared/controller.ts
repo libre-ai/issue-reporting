@@ -1,9 +1,16 @@
-import { type CaptureTabs, captureExplicitly } from "./capture";
+import {
+  CaptureRefused,
+  type CaptureTabs,
+  captureExplicitly,
+  type PageState,
+  pageState,
+} from "./capture";
 
 export interface ExtensionApi {
   runtime: { id: string; getURL(path: string): string; getPlatformInfo?(): unknown };
   tabs: CaptureTabs & {
     create(options: { url: string }): Promise<unknown>;
+    remove?(tabId: number): Promise<unknown>;
     onRemoved?: { addListener(callback: (tabId: number) => void): void };
   };
 }
@@ -25,7 +32,15 @@ export interface MessageSender {
   tab?: { id?: number };
 }
 export type Reply =
-  | { ok: true; data?: string | null; reopened?: boolean; consented?: boolean }
+  | {
+      ok: true;
+      data?: string | null;
+      reopened?: boolean;
+      consented?: boolean;
+      page?: PageState;
+      tab?: number | null;
+      window?: number | null;
+    }
   | { ok: false; error: string };
 
 interface Held {
@@ -91,7 +106,7 @@ export function createController(
       return { ok: false, error: "invalid-message" };
     const message = input as Record<string, unknown>;
     const keys = Object.keys(message).sort().join(",");
-    const popupOnly = ["capture", "open", "state", "agree", "withdraw"];
+    const popupOnly = ["capture", "open", "state", "agree", "withdraw", "page"];
     if (
       !(
         (keys === "kind" && popupOnly.includes(message.kind as string)) ||
@@ -139,6 +154,16 @@ export function createController(
       item.tab = tab;
       return reply;
     }
+    if (message.kind === "page") {
+      try {
+        const shown = await pageState(api.tabs);
+        // Withdrawn while the browser was answering: nothing is said of the page.
+        if (!(await privacy.granted())) return refused;
+        return { ok: true, page: shown.state, tab: shown.tab, window: shown.window };
+      } catch {
+        return { ok: false, error: "capture-unavailable" };
+      }
+    }
     if (busy) return { ok: false, error: "capture-busy" };
     busy = true;
     let token: string | null = null;
@@ -163,11 +188,25 @@ export function createController(
         }, 60_000);
         url += `#${token}`;
       }
-      await api.tabs.create({ url });
+      const created = (await api.tabs.create({ url })) as { id?: unknown } | undefined;
+      if (!(await privacy.granted())) {
+        // Withdrawn while the tab was opening: the capture is forgotten first, so that closing
+        // the tab does not bring it back, then the tab is closed.
+        if (token) drop(token);
+        if (typeof created?.id === "number") {
+          // A tab that will not close shows nothing: what it would have read is forgotten.
+          await api.tabs.remove?.(created.id).catch(() => undefined);
+        }
+        return refused;
+      }
       return { ok: true };
-    } catch {
+    } catch (error) {
       if (token) drop(token);
-      return { ok: false, error: "capture-unavailable" };
+      // Only these two codes leave: never the browser's own words.
+      return {
+        ok: false,
+        error: error instanceof CaptureRefused ? error.code : "capture-unavailable",
+      };
     } finally {
       busy = false;
     }

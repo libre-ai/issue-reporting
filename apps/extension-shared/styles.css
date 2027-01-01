@@ -91,7 +91,8 @@ pre {
   border: 1px solid var(--border);
   padding: 1rem;
 }
-#status:not(:empty) {
+#status:not(:empty),
+#page:not(:empty) {
   position: sticky;
   top: 0;
   z-index: 1;

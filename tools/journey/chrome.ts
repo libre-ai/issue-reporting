@@ -218,12 +218,43 @@ export async function chromeDriver(options: {
           )) === true,
         "fixture loaded",
       );
+      // Chrome gives the extension access to a tab only when its icon is clicked on a page
+      // that has displayed something or finished loading, as the browser sees it. The page
+      // above says it is loaded slightly before the browser does: ask the browser itself,
+      // through the extension's background, which sees the state of tabs and nothing else.
+      if (extension === "") return;
+      const background = (await targets()).find(
+        (t) =>
+          t.type === "service_worker" && t.url === `chrome-extension://${extension}/background.js`,
+      );
+      if (!background) throw new Error("No running background to ask whether the tab has loaded");
+      const worker = await sessionOf(background.targetId);
+      await waitFor(
+        async () =>
+          (await evaluate(
+            "chrome.tabs.query({ active: true }).then((tabs) => tabs.length > 0 && tabs.every((tab) => tab.status === 'complete'))",
+            worker,
+          )) === true,
+        "the tab in front loaded, as the browser reports it",
+      );
+    },
+    async startLoading(url) {
+      tab = await sessionOf(fixture);
+      await cdp("Target.activateTarget", { targetId: fixture });
+      await cdp("Page.navigate", { url }, tab);
+      await waitFor(
+        async () => (await evaluate(`location.href === ${JSON.stringify(url)}`)) === true,
+        "address of the loading page",
+      );
+    },
+    async closeFixture() {
+      await cdp("Target.closeTarget", { targetId: fixture });
     },
     async openPopup() {
       await cdp("Target.activateTarget", { targetId: fixture });
-      const tabTarget = (await targets()).find(
-        (t) => t.type === "tab" && t.url === `${FIXTURE_ORIGIN}/`,
-      );
+      const listed = await targets();
+      const shown = listed.find((t) => t.targetId === fixture)?.url;
+      const tabTarget = listed.find((t) => t.type === "tab" && t.url === shown);
       await cdp("Extensions.triggerAction", {
         id: extension,
         targetId: tabTarget?.targetId ?? fixture,
@@ -249,6 +280,7 @@ export async function chromeDriver(options: {
     popupEvaluate: (expression) => evaluate(expression, popup),
     popupClick,
     editorIsOpen: async () => (await targets()).some((t) => t.url.includes("/editor.html")),
+    reviewTabs: async () => (await targets()).filter((t) => t.url.includes("/editor.html")).length,
     async selectReviewTab() {
       const editor = (await targets()).find((t) => t.url.includes("/editor.html"));
       if (!editor) throw new Error("No review tab");

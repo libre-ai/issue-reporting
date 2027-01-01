@@ -17,7 +17,7 @@ import { chromeDriver } from "./chrome";
 import { clearCopies } from "./disk";
 import { type Driver, waitFor } from "./driver";
 import { firefoxDriver } from "./firefox";
-import { FIXTURE_ORIGIN, startProxy } from "./proxy";
+import { FIXTURE_ORIGIN, OTHER_ORIGIN, startProxy } from "./proxy";
 
 const root = resolve(import.meta.dir, "../..");
 const options = new Map<string, string>();
@@ -77,8 +77,10 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
   await mkdir(join(directory, "store"), { recursive: true });
   const work = await mkdtemp(join(tmpdir(), `issue-reporting-journey-${browser}-`));
   // A neutral page in French: its screenshots go to the store listings.
+  const slow = slowPages();
   const proxy = await startProxy({
     "/": { type: "text/html; charset=utf-8", body: await Bun.file(DEMO_PAGE).text() },
+    ...slow.files,
   });
   // The browser gets its own HOME and no session bus: nothing reaches the user's desktop.
   const binary = resolve(
@@ -161,7 +163,7 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
   }
   try {
     driver = await start(work);
-    const reviewed = await play(driver, step, zip, work, report);
+    const reviewed = await play(driver, step, zip, work, report, slow);
     const requests = await driver.requests();
     await Bun.write(
       join(directory, "requests-pages.jsonl"),
@@ -226,6 +228,48 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
     await rm(work, { recursive: true, force: true, maxRetries: 5 });
   }
   return report.steps.length > 0 && report.steps.every((s) => s.verdict === "pass");
+}
+
+/**
+ * Pages that are slow on purpose. A script in the head holds the whole page back: nothing is
+ * displayed until the proxy is told to send it.
+ */
+function slowPages() {
+  const html = (title: string, head: string, body: string) => ({
+    type: "text/html; charset=utf-8",
+    body: `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${title}</title>${head}</head><body><h1>${title}</h1>${body}</body></html>`,
+  });
+  const hold = () => {
+    let release = () => {};
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    return { held, release };
+  };
+  const [blocked, leaving] = [hold(), hold()];
+  const text = `<p>${"Une page de démonstration, sans donnée réelle. ".repeat(8)}</p>`;
+  return {
+    /** Lets the slow page finish loading. */
+    finish: blocked.release,
+    /** Lets the leaving page go to the fixture site. */
+    leave: leaving.release,
+    files: {
+      "/lente": html("Page lente", '<script src="/lente.js"></script>', text),
+      "/lente.js": { type: "text/javascript", body: "", held: blocked.held },
+      // Displayed at once, but one image never arrives: the page never finishes loading.
+      "/sans-fin": html("Page sans fin", "", `${text}<img src="/jamais.png" alt="">`),
+      "/jamais.png": { type: "image/png", body: "", held: new Promise<void>(() => {}) },
+      "/partante": html("Page qui part", '<script src="/partante.js"></script>', text),
+      "/partante.js": {
+        type: "text/javascript",
+        body: `location.replace(${JSON.stringify(`${FIXTURE_ORIGIN}/`)});`,
+        held: leaving.held,
+      },
+      // Never sent: its tab is closed while it loads.
+      "/fermee": html("Page fermée", '<script src="/fermee.js"></script>', text),
+      "/fermee.js": { type: "text/javascript", body: "", held: new Promise<void>(() => {}) },
+    },
+  };
 }
 
 /** What the person approved on screen: what the recipient must read, byte for byte. */
@@ -354,6 +398,7 @@ async function play(
   zip: string,
   work: string,
   report: object,
+  slow: ReturnType<typeof slowPages>,
 ): Promise<Reviewed> {
   const reviewed: Reviewed = { markdown: "", manifest: "", imageSha256: "", typed: new Set() };
   const value = async <T>(expression: string) => (await driver.evaluate(expression)) as T;
@@ -652,6 +697,153 @@ async function play(
     await untouched();
     if (await driver.closeTab()) throw new Error("The tab came back a second time");
     return "the second untouched close is final";
+  });
+  /** What the popup says of the page, above its buttons. */
+  const pageNotice = async () =>
+    String(await driver.popupEvaluate("document.getElementById('page')?.textContent ?? ''"));
+  const popupStatus = async () =>
+    String(await driver.popupEvaluate("document.getElementById('status')?.textContent ?? ''"));
+  const noticeSays = (part: string, timeoutMs = 10000) =>
+    waitFor(
+      async () => (await pageNotice()).includes(part),
+      `the popup notice to say "${part}"`,
+      timeoutMs,
+    ).catch(async () => {
+      throw new Error(
+        `The popup notice never said "${part}"; it says "${await pageNotice().catch(() => "nothing, the popup is closed")}"`,
+      );
+    });
+  const AGAIN = "cliquez de nouveau sur l’icône de l’extension";
+  /** Clicks "Capturer" where the capture must be refused: no review tab opens, the popup stays. */
+  async function refusedCapture(): Promise<string> {
+    const before = await driver.reviewTabs();
+    await driver.popupClick("capture");
+    await waitFor(
+      async () => (await popupStatus()).includes("La capture n’a pas eu lieu"),
+      "the popup to say that no capture was taken",
+      10000,
+    ).catch(async () => {
+      throw new Error(
+        `The popup did not say that no capture was taken; it says "${await popupStatus().catch(() => "nothing, the popup is closed")}"`,
+      );
+    });
+    if ((await driver.reviewTabs()) !== before) throw new Error("A review tab opened");
+    return popupStatus();
+  }
+  // Chrome gives access to the tab only at a click on the icon, and not while the page has
+  // displayed nothing; Firefox gives it at the click whatever the page has displayed.
+  const accessNeedsDisplayedPage = driver.browser === "chrome";
+  await step("slow-page-says-what-to-do", async () => {
+    await driver.startLoading(`${OTHER_ORIGIN}/lente`);
+    await driver.openPopup();
+    await noticeSays("La page charge encore");
+    const announced = await driver.popupEvaluate(
+      "document.getElementById('page').getAttribute('role') === 'status' && document.getElementById('page').checkVisibility()",
+    );
+    if (announced !== true) throw new Error("The notice is not a visible status region");
+    if (!accessNeedsDisplayedPage) {
+      if ((await pageNotice()).includes(AGAIN))
+        throw new Error("Firefox gives access while the page loads: nothing is to be done again");
+      await capture();
+      slow.finish();
+      return "the popup says the page is still loading; the capture is taken from the same popup";
+    }
+    await noticeSays(AGAIN);
+    await refusedCapture();
+    slow.finish();
+    // The page is now displayed: the notice follows it, and still tells what to do.
+    await waitFor(
+      async () => !(await pageNotice()).includes("charge encore"),
+      "the notice to follow the loaded page",
+      10000,
+    );
+    await noticeSays(AGAIN);
+    await refusedCapture();
+    await closePopup();
+    await driver.openPopup();
+    if ((await pageNotice()) !== "")
+      throw new Error(`Notice after the new click: ${await pageNotice()}`);
+    await capture();
+    return "the popup says the page is still loading and to click the icon again; no capture until then, and the new click captures";
+  });
+  await step("page-that-never-finishes-is-captured", async () => {
+    await driver.startLoading(`${FIXTURE_ORIGIN}/sans-fin`);
+    await waitFor(
+      async () =>
+        await value<boolean>(
+          "document.readyState === 'interactive' && performance.getEntriesByType('paint').some((entry) => entry.name === 'first-contentful-paint')",
+        ),
+      "the endless page displayed and still loading",
+    );
+    await driver.openPopup();
+    await noticeSays("La page charge encore : une capture montrera ce qui est déjà affiché");
+    await capture();
+    return "displayed but never done loading: the popup says so and the capture is taken";
+  });
+  await step("page-that-leaves-is-not-captured-without-a-new-click", async () => {
+    await driver.startLoading(`${OTHER_ORIGIN}/partante`);
+    await driver.openPopup();
+    await noticeSays("La page charge encore");
+    slow.leave();
+    // The tab is now on another site, loaded: the access given for the first one is gone.
+    await waitFor(
+      async () => !(await pageNotice()).includes("charge encore"),
+      "the notice to follow the page that left",
+      10000,
+    );
+    await noticeSays(AGAIN);
+    await refusedCapture();
+    await closePopup();
+    await driver.openPopup();
+    if ((await pageNotice()) !== "")
+      throw new Error(`Notice after the new click: ${await pageNotice()}`);
+    await capture();
+    return "the page went to another site while the popup waited: nothing captured until the icon was clicked again";
+  });
+  await step("browser-page-is-said-to-be-out-of-reach", async () => {
+    // Chrome hides the address of its own pages as it hides a web page it gave no access to;
+    // Firefox shows it. Either way the popup must say that such a page cannot be captured.
+    await driver.startLoading(accessNeedsDisplayedPage ? "chrome://version/" : "about:config");
+    await driver.openPopup();
+    await noticeSays(
+      accessNeedsDisplayedPage
+        ? "Les pages du navigateur lui-même (réglages, nouvel onglet, page vide) ne peuvent pas être capturées"
+        : "Cette page ne peut pas être capturée",
+    );
+    const status = await refusedCapture();
+    if (!status.includes("ce n’est pas une page web"))
+      throw new Error(`The refusal gives no reason: "${status}"`);
+    await closePopup();
+    return "a page of the browser itself: the popup says it cannot be captured, and refuses";
+  });
+  await step("closed-tab-is-not-captured", async () => {
+    await driver.startLoading(`${OTHER_ORIGIN}/fermee`);
+    await driver.openPopup();
+    await noticeSays("La page charge encore");
+    const before = await driver.reviewTabs();
+    await driver.closeFixture();
+    // Chrome closes the popup with its tab. Firefox keeps it open over the tab that takes
+    // its place, a review page here, which the extension was not invoked on.
+    let closed = false;
+    await waitFor(
+      async () => {
+        const notice = await pageNotice().catch(() => {
+          closed = true;
+          return "";
+        });
+        return closed || notice.includes("ne peut pas être capturée");
+      },
+      "the popup to close, or to say that the tab now shown cannot be captured",
+      10000,
+    );
+    let detail = "the popup closed with its tab";
+    if (!closed) {
+      await refusedCapture();
+      await closePopup();
+      detail = "the popup says the tab now shown cannot be captured, and refuses";
+    }
+    if ((await driver.reviewTabs()) !== before) throw new Error("A review tab opened");
+    return `tab closed while it loaded: ${detail}; nothing captured`;
   });
   await step("withdrawal-asks-before-deleting", async () => {
     await openFixtureAndPopup();

@@ -4,12 +4,20 @@ Le manifeste (`tools/build/manifest.ts`) demande une seule permission et aucune 
 
 ## `activeTab`
 
-Français : capturer la partie visible de l'onglet en cours, uniquement après un clic de la personne sur
-l'icône puis sur « Capturer la zone visible ». Sans cette permission il n'y a pas de capture. Elle ne
-donne accès ni aux autres onglets, ni à l'historique, ni à un site en dehors de ce clic.
+Français : capturer la partie visible de l'onglet en cours, uniquement après un clic de la personne
+sur l'icône puis sur « Capturer la zone visible ». Sans cette permission il n'y a pas de capture. De
+plus, une fois l'accord donné, tant que la fenêtre de l'extension est ouverte et pendant une capture,
+l'extension peut lire l'adresse de l'onglet affiché, pour dire si la page peut être capturée et
+vérifier qu'elle n'a pas changé. Elle ne garde pas cette adresse ; la capture n'enregistre que ce que
+la page affiche, que la politique de confidentialité décrit. Elle ne lit pas l'adresse des autres
+onglets. La permission ne donne accès ni à l'historique, ni à un site en dehors de ce clic.
 
 English (champ Chrome) : Takes a screenshot of the visible part of the current tab, only after the
-user clicks the toolbar icon and then the capture button. No other tab, site or history is accessed.
+user clicks the toolbar icon and then the capture button. In addition, once the user has agreed, while
+the extension popup is open and during a capture, the extension may read the address of the tab in
+front, to say whether the page can be captured and to check that it has not changed. It does not keep
+that address; a capture records only what the page displays, which the privacy policy describes. It
+does not read the address of other tabs. No other tab, site or history is accessed.
 
 ## Ce qui n'est pas demandé
 

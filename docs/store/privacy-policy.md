@@ -20,8 +20,10 @@ effacés. Les fichiers déjà téléchargés restent.
 - la vidéo de la source que vous choisissez ; le son n'est pris que si vous cochez la case ;
 - les textes que vous saisissez.
 
-Au moment de la capture, l'adresse de l'onglet est lue pour refuser les pages autres que `http` et `https`.
-Elle n'est pas conservée.
+Une fois votre accord donné, tant que la fenêtre de l'extension est ouverte et pendant une capture,
+l'extension peut lire l'adresse de l'onglet affiché, pour dire si la page peut être capturée et vérifier
+qu'elle n'a pas changé. Elle ne garde pas cette adresse ; la capture n'enregistre que ce que la page
+affiche, que cette politique décrit. Elle ne lit pas l'adresse des autres onglets.
 
 ## Les catégories de données que cela peut contenir
 
@@ -115,7 +117,10 @@ memory are forgotten and open review tabs are wiped. Files already downloaded re
 - a video of the source you choose; sound only if you tick the box;
 - the text you type.
 
-When capturing, the tab address is read to refuse pages other than `http` and `https`. It is not kept.
+Once you have agreed, while the extension popup is open and during a capture, the extension may read the
+address of the tab in front, to say whether the page can be captured and to check that it has not changed.
+It does not keep that address; a capture records only what the page displays, which this policy describes.
+It does not read the address of other tabs.
 
 ## The categories of data this can contain
 
