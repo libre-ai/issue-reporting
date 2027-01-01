@@ -316,7 +316,7 @@ try {
     // The capture is refused when the active tab is not a web page or when any tab changes
     // while it is taken: the log keeps what the background saw, so that the receipt can
     // explain a refusal. Each entry carries the milliseconds since the log started.
-    "globalThis.qualificationTabEvents = []; const logStart = Date.now(); const log = (entry) => { globalThis.qualificationTabEvents.push(`${Date.now() - logStart}ms ${entry}`); };" +
+    "globalThis.qualificationTabEvents = []; const logStart = Date.now(); const log = (entry) => { globalThis.qualificationTabEvents.push((Date.now() - logStart) + 'ms ' + entry); };" +
       "globalThis.qualificationCaptureCalls = 0; const originalCapture = chrome.tabs.captureVisibleTab.bind(chrome.tabs); chrome.tabs.captureVisibleTab = (...args) => { globalThis.qualificationCaptureCalls++; log('captureVisibleTab'); return originalCapture(...args); };" +
       "const originalQuery = chrome.tabs.query.bind(chrome.tabs); globalThis.qualificationTabStatuses = async () => (await originalQuery({})).map((tab) => tab.status); chrome.tabs.query = async (...args) => { const found = await originalQuery(...args); log('query ' + JSON.stringify(args[0]) + ' -> ' + JSON.stringify(found.map((tab) => [tab.id, tab.url ?? null, tab.status]))); return found; };" +
       "chrome.tabs.onUpdated.addListener((tab, change) => { log('updated ' + tab + ' ' + JSON.stringify(change)); }); chrome.tabs.onActivated.addListener((active) => { log('activated ' + active.tabId); });",
