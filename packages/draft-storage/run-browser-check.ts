@@ -15,7 +15,7 @@ const build = await Bun.build({
 });
 if (!build.success || !build.outputs[0]) throw new Error("Build failed");
 const script = await build.outputs[0].text();
-const profile = await mkdtemp(join(tmpdir(), "signalement-synthetic-idb-"));
+const profile = await mkdtemp(join(tmpdir(), "issue-reporting-synthetic-idb-"));
 let result: unknown = null;
 // Browser startup and each storage check are bounded separately, as for the editor and video
 // checks: a cold first launch alone has been measured past the former 20 s clock from spawn.

@@ -4,18 +4,23 @@ import { inspectPublicTree } from "./public-boundary";
 
 describe("inspectPublicTree", () => {
   test("rejects a captured authorization header without echoing it", () => {
-    const capturedHeader = ["Author", "ization: ", "Bear", "er signalement_test_token_7f03"].join(
-      "",
-    );
+    const capturedHeader = [
+      "Author",
+      "ization: ",
+      "Bear",
+      "er issue_reporting_test_token_7f03",
+    ].join("");
 
     const findings = inspectPublicTree([{ path: "fixtures/report.json", content: capturedHeader }]);
 
     expect(findings).toEqual([{ path: "fixtures/report.json", code: "captured-credential" }]);
-    expect(JSON.stringify(findings)).not.toContain("signalement_test_token_7f03");
+    expect(JSON.stringify(findings)).not.toContain("issue_reporting_test_token_7f03");
   });
 
   test("normalizes default-ignorable characters before credential checks", () => {
-    const obfuscated = ["Author\u200Bization: ", "Bear\u200Ber signalement_test_token"].join("");
+    const obfuscated = ["Author\u200Bization: ", "Bear\u200Ber issue_reporting_test_token"].join(
+      "",
+    );
 
     expect(inspectPublicTree([{ path: "notes.txt", content: obfuscated }])).toContainEqual({
       path: "notes.txt",
@@ -27,7 +32,7 @@ describe("inspectPublicTree", () => {
     "\u{E0100}",
     "\u{E0061}",
   ])("removes supplementary default-ignorable %s before credential checks", (ignorable) => {
-    const obfuscated = `Author${ignorable}ization: Bear${ignorable}er signalement_test_token`;
+    const obfuscated = `Author${ignorable}ization: Bear${ignorable}er issue_reporting_test_token`;
 
     expect(inspectPublicTree([{ path: "notes.txt", content: obfuscated }])).toContainEqual({
       path: "notes.txt",
@@ -41,7 +46,9 @@ describe("inspectPublicTree", () => {
     ["Slack token", ["xo", "xb-", "1234567890-abcdefghij"].join("")],
     [
       "credentialled database URI",
-      ["postgresql://operator:", "signalement_test_password", "@db.customer.internal/app"].join(""),
+      ["postgresql://operator:", "issue_reporting_test_password", "@db.customer.internal/app"].join(
+        "",
+      ),
     ],
     ["OpenPGP private key", ["-----BEGIN PGP ", "PRIVATE KEY BLOCK-----"].join("")],
   ])("rejects a %s marker", (_label, content) => {
@@ -52,12 +59,12 @@ describe("inspectPublicTree", () => {
   });
 
   test.each([
-    ["captured-cookie", ["Coo", "kie: session=signalement_test_cookie"].join("")],
-    ["captured-cookie", ["Set-Coo", "kie: session=signalement_test_cookie"].join("")],
+    ["captured-cookie", ["Coo", "kie: session=issue_reporting_test_cookie"].join("")],
+    ["captured-cookie", ["Set-Coo", "kie: session=issue_reporting_test_cookie"].join("")],
     ["private-key", ["-----BEGIN ", "PRIVATE KEY-----"].join("")],
     [
       "credential-url",
-      ["https://operator:", "signalement_test_password", "@tracker.invalid/item"].join(""),
+      ["https://operator:", "issue_reporting_test_password", "@tracker.invalid/item"].join(""),
     ],
     ["personal-email", ["reporter", "@customer.company"].join("")],
     ["machine-local-path", ["/Users", "/private-operator/project"].join("")],
@@ -72,8 +79,8 @@ describe("inspectPublicTree", () => {
   test.each([
     "reporter@example.com",
     "reporter@example.org",
-    "reporter@signalement.test",
-    "reporter@signalement.invalid",
+    "reporter@issue-reporting.test",
+    "reporter@issue-reporting.invalid",
     "Install @libre-ai/governance from the pinned commit.",
     "package@1.2.3",
     "release@2",
@@ -83,7 +90,7 @@ describe("inspectPublicTree", () => {
 
   test.each([
     "reporter@example.com",
-    "docs/reporter@signalement.test",
+    "docs/reporter@issue-reporting.test",
   ])("allows a canonical reserved example path: %s", (path) => {
     expect(inspectPublicTree([{ path, content: "safe" }])).toEqual([]);
   });
@@ -128,7 +135,7 @@ describe("inspectPublicTree", () => {
       "commented local part",
       ["reporter(comment)", String.fromCodePoint(0x40), "example.org"].join(""),
     ],
-    ["SMTPUTF8 local part", ["reporter🦀", "@signalement.test"].join("")],
+    ["SMTPUTF8 local part", ["reporter🦀", "@issue-reporting.test"].join("")],
   ])("does not exempt a reserved-domain email with a %s", (_label, content) => {
     expect(inspectPublicTree([{ path: "notes.txt", content }])).toContainEqual({
       path: "notes.txt",
@@ -194,7 +201,7 @@ describe("inspectPublicTree", () => {
   });
 
   test("does not exempt a contributor identity embedded in content", () => {
-    const contributor = ["12345+signalement-test", "@users.noreply.github.com"].join("");
+    const contributor = ["12345+issue-reporting-test", "@users.noreply.github.com"].join("");
 
     expect(inspectPublicTree([{ path: "notes.txt", content: contributor }])).toEqual([
       { path: "notes.txt", code: "personal-email" },
@@ -484,7 +491,7 @@ describe("inspectPublicTree", () => {
   });
 
   test("returns deterministic path and code ordering without duplicate findings", () => {
-    const capturedHeader = ["Author", "ization: Basic signalement_test_value"].join("");
+    const capturedHeader = ["Author", "ization: Basic issue_reporting_test_value"].join("");
     const files = [
       { path: "z.txt", content: capturedHeader },
       { path: "a.txt", content: `${capturedHeader}\n${capturedHeader}` },

@@ -95,7 +95,7 @@ test("malformed receipts fail closed", () => {
 });
 
 test("reads exactly one receipt from an output directory", async () => {
-  const root = await mkdtemp(join(tmpdir(), "signalement-receipt-test-"));
+  const root = await mkdtemp(join(tmpdir(), "issue-reporting-receipt-test-"));
   try {
     expect(await readReceipt(root)).toEqual({ failure: "receipt.missing" });
     await mkdir(join(root, "run-a"));
@@ -187,7 +187,7 @@ test("only the receipt verifier accepts the advisory policy", () => {
 });
 
 test("the CLI appends the advisory verdict to the step summary", async () => {
-  const root = await mkdtemp(join(tmpdir(), "signalement-receipt-summary-"));
+  const root = await mkdtemp(join(tmpdir(), "issue-reporting-receipt-summary-"));
   try {
     const path = join(root, "evidence.json");
     const summary = join(root, "summary.md");
@@ -222,7 +222,7 @@ test("the CLI appends the advisory verdict to the step summary", async () => {
 });
 
 test("the CLI exits nonzero on an unverified quota only under the required policy", async () => {
-  const root = await mkdtemp(join(tmpdir(), "signalement-receipt-cli-"));
+  const root = await mkdtemp(join(tmpdir(), "issue-reporting-receipt-cli-"));
   try {
     const path = join(root, "evidence.json");
     await writeFile(path, JSON.stringify(quotaUnverified()));

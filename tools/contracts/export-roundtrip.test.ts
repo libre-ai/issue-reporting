@@ -41,7 +41,7 @@ test("fresh independent authority consumer accepts ZIP and rejects changed inven
   expect(verifyExport(new Uint8Array())).toEqual(["archive.invalid"]);
 });
 test("Python zipfile and independent canonical SHA oracle validate actual archive", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "signalement-synthetic-zip-"));
+  const directory = await mkdtemp(join(tmpdir(), "issue-reporting-synthetic-zip-"));
   try {
     const generated = join(directory, "validator.js");
     await writeValidator(pathToFileURL(generated));

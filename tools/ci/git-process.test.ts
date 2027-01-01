@@ -22,7 +22,7 @@ interface FakeGitProcess {
 }
 
 async function createRepository(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "signalement-git-process-test-"));
+  const root = await mkdtemp(join(tmpdir(), "issue-reporting-git-process-test-"));
   temporaryDirectories.push(root);
   const process = Bun.spawn(["git", "init", "--quiet"], {
     cwd: root,
@@ -34,7 +34,7 @@ async function createRepository(): Promise<string> {
 }
 
 async function installDurableFakeGit(): Promise<FakeGitProcess> {
-  const executableDirectory = await mkdtemp(join(tmpdir(), "signalement-durable-git-"));
+  const executableDirectory = await mkdtemp(join(tmpdir(), "issue-reporting-durable-git-"));
   temporaryDirectories.push(executableDirectory);
   const descendantPidPath = join(executableDirectory, "descendant.pid");
   const executable = join(executableDirectory, "git");
@@ -44,7 +44,7 @@ async function installDurableFakeGit(): Promise<FakeGitProcess> {
       "#!/bin/sh",
       "/bin/sh -c 'while :; do /bin/sleep 1; done' >&2 &",
       'descendant="$!"',
-      'printf "%s\\n" "$descendant" >"$SIGNALEMENT_DESCENDANT_PID_PATH"',
+      'printf "%s\\n" "$descendant" >"$ISSUE_REPORTING_DESCENDANT_PID_PATH"',
       'if [ "$1" = "overflow-with-descendant" ]; then',
       "  printf 'overflowing-sensitive-output'",
       "fi",
@@ -53,17 +53,17 @@ async function installDurableFakeGit(): Promise<FakeGitProcess> {
   );
   await chmod(executable, 0o755);
   const originalPath = process.env.PATH;
-  const originalPidPath = process.env.SIGNALEMENT_DESCENDANT_PID_PATH;
+  const originalPidPath = process.env.ISSUE_REPORTING_DESCENDANT_PID_PATH;
   process.env.PATH = `${executableDirectory}:${originalPath ?? ""}`;
-  process.env.SIGNALEMENT_DESCENDANT_PID_PATH = descendantPidPath;
+  process.env.ISSUE_REPORTING_DESCENDANT_PID_PATH = descendantPidPath;
 
   return {
     cleanup: async () => {
       process.env.PATH = originalPath;
       if (originalPidPath === undefined) {
-        delete process.env.SIGNALEMENT_DESCENDANT_PID_PATH;
+        delete process.env.ISSUE_REPORTING_DESCENDANT_PID_PATH;
       } else {
-        process.env.SIGNALEMENT_DESCENDANT_PID_PATH = originalPidPath;
+        process.env.ISSUE_REPORTING_DESCENDANT_PID_PATH = originalPidPath;
       }
       try {
         const descendantPid = Number((await readFile(descendantPidPath, "utf8")).trim());
@@ -162,7 +162,7 @@ describe("runGitBounded", () => {
 
   test("drains stderr concurrently when it exceeds pipe capacity", async () => {
     const root = await createRepository();
-    const executableDirectory = await mkdtemp(join(tmpdir(), "signalement-git-helper-"));
+    const executableDirectory = await mkdtemp(join(tmpdir(), "issue-reporting-git-helper-"));
     temporaryDirectories.push(executableDirectory);
     const executable = join(executableDirectory, "emit-stderr");
     await writeFile(

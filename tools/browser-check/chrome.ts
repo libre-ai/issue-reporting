@@ -246,8 +246,7 @@ try {
   });
   const page = await attach(String(targetId));
   await waitFor(
-    async () =>
-      (await evaluate(page, "document.title === 'Signalement synthetic fixture'")) === true,
+    async () => (await evaluate(page, "document.title === 'Synthetic capture fixture'")) === true,
   );
   await evaluate(
     page,

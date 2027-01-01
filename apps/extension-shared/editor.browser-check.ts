@@ -61,7 +61,7 @@ const server = Bun.serve({
     return new Response(html, { headers: { "Content-Type": "text/html" } });
   },
 });
-const profile = await mkdtemp(join(tmpdir(), "signalement-synthetic-editor-"));
+const profile = await mkdtemp(join(tmpdir(), "issue-reporting-synthetic-editor-"));
 const child = Bun.spawn(
   [
     chromeBinary,

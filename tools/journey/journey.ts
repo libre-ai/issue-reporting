@@ -74,7 +74,7 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
   const directory = join(out, browser);
   await rm(directory, { recursive: true, force: true });
   await mkdir(join(directory, "store"), { recursive: true });
-  const work = await mkdtemp(join(tmpdir(), `signalement-journey-${browser}-`));
+  const work = await mkdtemp(join(tmpdir(), `issue-reporting-journey-${browser}-`));
   // A neutral page in French: its screenshots go to the store listings.
   const proxy = await startProxy({
     "/": { type: "text/html; charset=utf-8", body: await Bun.file(DEMO_PAGE).text() },

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { snapshotBuild } from "./evidence";
 
 test("copies exactly the hashed extension build and rejects mutated bytes", async () => {
-  const source = await mkdtemp(join(tmpdir(), "signalement-build-evidence-test-"));
+  const source = await mkdtemp(join(tmpdir(), "issue-reporting-build-evidence-test-"));
   try {
     const files = [];
     for (const path of [
