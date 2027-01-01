@@ -23,11 +23,17 @@ test("clear text is found whatever its encoding or compression, and by digest", 
     await Bun.write(join(directory, "a/session.jsonlz4"), block);
     await Bun.write(join(directory, "wide"), Buffer.from("phrase", "utf16le"));
     await Bun.write(join(directory, "image"), "pixels");
-    await Bun.write(join(directory, "other"), "nothing here");
+    await Bun.write(join(directory, "other"), "nothing here: Abc");
+    await Bun.write(join(directory, "narrow"), Buffer.from("Écran «", "latin1"));
     const digest = new Bun.CryptoHasher("sha256").update("pixels").digest("hex");
-    const { found, files } = await clearCopies(directory, ["cabcab", "phrase"], [digest]);
-    expect(found.sort()).toEqual(["a/session.jsonlz4", "image", "wide"]);
-    expect(files).toBe(4);
+    const { found, files } = await clearCopies(
+      directory,
+      ["cabcab", "phrase", "Écran «", "Łbc"],
+      [digest],
+    );
+    // "Łbc" has no Latin-1 form: cut to one byte per character it would read "Abc".
+    expect(found.sort()).toEqual(["a/session.jsonlz4", "image", "narrow", "wide"]);
+    expect(files).toBe(5);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

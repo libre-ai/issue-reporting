@@ -12,7 +12,7 @@ anywhere, so there is no server, account or recipient to model.
 | Captured data leaves the computer | The extension pages cannot open a connection (`connect-src 'none'`). The export is a file the person downloads and hands over | `tools/build/manifest.ts`; step `network` of `bun run journey` |
 | Someone reads the browser profile while the vault is locked | Drafts are one AES-256-GCM envelope; the key comes from a passphrase (PBKDF2-HMAC-SHA-256, 600,000 iterations), is not extractable and stays in memory. Identifiers, text, media and expiry are inside the envelope | `packages/draft-storage/`, [ADR-0005](adr/0005-local-vault-and-reviewed-export.md) |
 | Someone reads the exported file without its passphrase | The ZIP is encrypted before it leaves memory, with a second passphrase | [`contracts/encrypted-archive.md`](contracts/encrypted-archive.md), `packages/domain/sealed.ts` |
-| Typed text or an approved image stays in clear on disk | Fields ask the browser not to remember input; the journey searches the profile for clear copies, browser running and closed | `tools/build/name.test.ts`; steps `no-clear-copy-*` of `bun run journey` |
+| Typed text or an approved image stays in clear on disk | Fields ask the browser not to remember input; the journey searches the profile for a clear copy of every text it typed, passphrases included, and of the approved image, browser running and closed | `tools/build/name.test.ts`; steps `no-clear-copy-*` of `bun run journey` |
 | A masked area is still readable | Masks and crops rewrite pixels and produce a new image; the original never enters the export | `packages/capture-core/`, `packages/domain/` |
 | The exported bytes differ from what was reviewed | An approval is bound to the digest of the exact payload; any change asks for a new approval | [`vendor/contracts/`](../vendor/contracts/README.md), `bun run check:export` |
 | Text of the page or of the person is taken as an instruction or as markup | Page content is only pixels. Typed text is escaped in the exported Markdown: no raw HTML, link or remote image | `packages/domain/export.ts` |
@@ -39,7 +39,8 @@ anywhere, so there is no server, account or recipient to model.
 - Browser memory with a vault at its 256 MiB limit.
 - Safari, Windows and macOS: never tried. See the state of each browser in the
   [README](../README.md).
-- The journey records no video, and DNS and WebRTC do not go through its proxy.
+- The journey records no video, so its search for clear copies covers none; DNS and WebRTC do not
+  go through its proxy.
 
 Suspected vulnerabilities go to the
 [private security report](https://github.com/libre-ai/issue-reporting/security/advisories/new), never to
