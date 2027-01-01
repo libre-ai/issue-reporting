@@ -115,3 +115,21 @@ export async function captureExplicitly(tabs: CaptureTabs): Promise<string> {
     tabs.onUpdated.removeListener(invalidate);
   }
 }
+
+/**
+ * Wraps a question so that an answer overtaken by a later question does not count: whoever
+ * asked gets the answer to the latest question, once it has come.
+ */
+export function latestAnswer<T>(ask: () => Promise<T>): () => Promise<T> {
+  let latest: Promise<T> | null = null;
+  return async () => {
+    let awaited = ask();
+    latest = awaited;
+    let answer = await awaited;
+    while (latest !== awaited) {
+      awaited = latest;
+      answer = await awaited;
+    }
+    return answer;
+  };
+}

@@ -811,7 +811,7 @@ async function play(
         : "Cette page ne peut pas être capturée",
     );
     const status = await refusedCapture();
-    if (!status.includes("au-dessus des boutons") || (await pageNotice()) === "")
+    if (!status.includes("ce n’est pas une page web"))
       throw new Error(`The refusal gives no reason: "${status}"`);
     await closePopup();
     return "a page of the browser itself: the popup says it cannot be captured, and refuses";

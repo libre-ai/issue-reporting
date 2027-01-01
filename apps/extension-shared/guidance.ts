@@ -58,12 +58,8 @@ export function captureRefusalNotice(code: string): string {
 }
 
 /**
- * What the status line says when a capture is refused because the page is out of reach.
- * `notice` is what the popup shows above its buttons at that moment: when it is empty, the
- * status gives the reason itself.
+ * What the status line says when a capture is refused because the page is out of reach. It
+ * points at nothing: the notice above the buttons follows the page and may change or go while
+ * this stays on screen.
  */
-export function unavailableStatus(notice: string): string {
-  if (notice !== "")
-    return "La capture n’a pas eu lieu : la raison est indiquée au-dessus des boutons.";
-  return `La capture n’a pas eu lieu : le navigateur n’a pas donné à l’extension l’accès à cet onglet, ou ce n’est pas une page web. Sur une page web affichée, ${AGAIN}`;
-}
+export const UNAVAILABLE_STATUS = `La capture n’a pas eu lieu : le navigateur n’a pas donné à l’extension l’accès à cet onglet, ou ce n’est pas une page web. Sur une page web affichée, ${AGAIN}`;

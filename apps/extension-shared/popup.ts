@@ -1,6 +1,6 @@
 import { browserApi } from "./browser-api";
-import { pageMayHaveChanged, type ShownPage } from "./capture";
-import { captureRefusalNotice, OPEN_REFUSAL, pageNotice, unavailableStatus } from "./guidance";
+import { latestAnswer, pageMayHaveChanged, type ShownPage } from "./capture";
+import { captureRefusalNotice, OPEN_REFUSAL, pageNotice, UNAVAILABLE_STATUS } from "./guidance";
 
 const api = browserApi();
 const element = (id: string) => {
@@ -14,26 +14,23 @@ const status = (text: string) => {
 const onClick = (id: string, action: () => unknown) =>
   element(id).addEventListener("click", () => void action());
 
-let pageAsked = 0;
 let shown: ShownPage | null = null;
+// An answer overtaken by a later question is dropped: only the latest one is shown.
+const askPage = latestAnswer(() => api.runtime.sendMessage({ kind: "page" }).catch(() => null));
 /**
- * Says, above the buttons, why the page cannot be captured yet and what to do, and returns
- * what it says. Asked again when a tab event may have changed the answer rather than on a
- * timer: the notice follows the page as it loads, navigates or gives way to another tab.
+ * Says, above the buttons, why the page cannot be captured yet and what to do. Asked again
+ * when a tab event may have changed the answer rather than on a timer: the notice follows the
+ * page as it loads, navigates or gives way to another tab.
  */
-async function showPage(): Promise<string> {
-  if (element("actions").hidden) return "";
-  const asked = ++pageAsked;
-  const reply = await api.runtime.sendMessage({ kind: "page" }).catch(() => null);
-  // A later question was asked meanwhile: its answer is the current one.
-  if (asked !== pageAsked || element("actions").hidden) return element("page").textContent ?? "";
+async function showPage(): Promise<void> {
+  if (element("actions").hidden) return;
+  const reply = await askPage();
+  if (element("actions").hidden) return;
   shown =
     reply?.ok && reply.page
       ? { state: reply.page, tab: reply.tab ?? null, window: reply.window ?? null }
       : null;
-  const notice = shown ? pageNotice(shown.state) : "";
-  element("page").textContent = notice;
-  return notice;
+  element("page").textContent = shown ? pageNotice(shown.state) : "";
 }
 
 function show(consented: boolean): void {
@@ -65,15 +62,11 @@ async function send(kind: string, failure: string | ((code: string) => string)):
 onClick("capture", async () => {
   // The browser answers only once the page has something to show: say that the click was taken.
   status("Capture en cours…");
-  let unavailable = false;
-  const sent = await send("capture", (code) => {
-    unavailable = code === "page-unavailable";
-    return unavailable ? "Capture en cours…" : captureRefusalNotice(code);
-  });
+  const sent = await send("capture", (code) =>
+    code === "page-unavailable" ? UNAVAILABLE_STATUS : captureRefusalNotice(code),
+  );
   if (sent) window.close();
-  // The reason is the notice above the buttons; if the page changed meanwhile and there is
-  // none, the status gives it.
-  else if (unavailable) status(unavailableStatus(await showPage()));
+  else void showPage();
 });
 onClick("open", async () => {
   if (await send("open", OPEN_REFUSAL)) window.close();

@@ -3,6 +3,7 @@ import {
   CaptureRefused,
   type CaptureTabs,
   captureExplicitly,
+  latestAnswer,
   pageMayHaveChanged,
   pageState,
 } from "./capture";
@@ -169,4 +170,30 @@ test("before the first answer, or without a tab, any load or activation is worth
   expect(pageMayHaveChanged(null, { tab: 8 })).toBe(false);
   const none = { state: "no-access", tab: null, window: null } as const;
   expect(pageMayHaveChanged(none, { activatedIn: 4 })).toBe(true);
+});
+
+test("an answer overtaken by a later question does not count: every asker gets the latest", async () => {
+  const pending: ((value: string) => void)[] = [];
+  const ask = latestAnswer(() => new Promise<string>((resolve) => pending.push(resolve)));
+  const first = ask();
+  const second = ask();
+  // The first question is answered last, with what is no longer true.
+  pending[1]?.("the page as it is now");
+  pending[0]?.("the page as it was");
+  expect(await first).toBe("the page as it is now");
+  expect(await second).toBe("the page as it is now");
+  const third = ask();
+  pending[2]?.("later still");
+  expect(await third).toBe("later still");
+});
+
+test("an answer overtaken while it is awaited gives way to the one asked meanwhile", async () => {
+  const pending: ((value: string) => void)[] = [];
+  const ask = latestAnswer(() => new Promise<string>((resolve) => pending.push(resolve)));
+  const first = ask();
+  pending[0]?.("old");
+  const second = ask();
+  pending[1]?.("new");
+  expect(await first).toBe("new");
+  expect(await second).toBe("new");
 });

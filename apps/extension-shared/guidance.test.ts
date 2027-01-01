@@ -6,7 +6,7 @@ import {
   missingForExport,
   OPEN_REFUSAL,
   pageNotice,
-  unavailableStatus,
+  UNAVAILABLE_STATUS,
 } from "./guidance";
 
 test("every field the export contract requires is named when missing", () => {
@@ -73,13 +73,11 @@ test("the general refusal names the pages a browser never lets an extension capt
   expect(OPEN_REFUSAL).toContain("Ouverture impossible");
 });
 
-test("a capture refused for an unreachable page always comes with a reason", () => {
-  // The notice above the buttons gives the reason: the status points at it.
-  expect(unavailableStatus(pageNotice("no-access"))).toContain("au-dessus des boutons");
-  // No notice, because the page changed meanwhile or the background did not answer: the
-  // status gives the reason itself, and never points at an empty place.
-  const alone = unavailableStatus("");
-  expect(alone).not.toContain("au-dessus");
-  expect(alone).toContain("La capture n’a pas eu lieu");
-  expect(alone).toContain("cliquez de nouveau sur l’icône de l’extension");
+test("a capture refused for an unreachable page carries its reason, whatever is shown elsewhere", () => {
+  // The notice above the buttons can change or go while this stays on screen: the status
+  // points at nothing and says what to do by itself.
+  expect(UNAVAILABLE_STATUS).not.toContain("au-dessus");
+  expect(UNAVAILABLE_STATUS).toContain("La capture n’a pas eu lieu");
+  expect(UNAVAILABLE_STATUS).toContain("ce n’est pas une page web");
+  expect(UNAVAILABLE_STATUS).toContain("cliquez de nouveau sur l’icône de l’extension");
 });

@@ -20,16 +20,10 @@ effacés. Les fichiers déjà téléchargés restent.
 - la vidéo de la source que vous choisissez ; le son n'est pris que si vous cochez la case ;
 - les textes que vous saisissez.
 
-Une fois votre accord donné, l'adresse de l'onglet affiché est lue pour dire si la page peut être capturée
-et refuser les pages autres que `http` et `https`. Elle est lue :
-
-- quand la fenêtre de l'extension affiche ses boutons ;
-- tant que cette fenêtre reste ouverte, chaque fois que cet onglet commence ou finit de charger une page,
-  et chaque fois qu'un autre onglet prend sa place dans la même fenêtre du navigateur ;
-- quand vous cliquez « Capturer la zone visible » : avant et après la prise de l'image, puis une fois de
-  plus si la capture est refusée.
-
-L'adresse des autres onglets n'est pas lue. Aucune n'est conservée.
+Une fois votre accord donné, tant que la fenêtre de l'extension est ouverte et pendant une capture,
+l'extension peut lire l'adresse de l'onglet affiché, pour dire si la page peut être capturée et vérifier
+qu'elle n'a pas changé. Elle ne garde pas cette adresse ; la capture n'enregistre que ce que la page
+affiche, que cette politique décrit. Elle ne lit pas l'adresse des autres onglets.
 
 ## Les catégories de données que cela peut contenir
 
@@ -123,16 +117,10 @@ memory are forgotten and open review tabs are wiped. Files already downloaded re
 - a video of the source you choose; sound only if you tick the box;
 - the text you type.
 
-Once you have agreed, the address of the tab in front is read to say whether the page can be captured and
-to refuse pages other than `http` and `https`. It is read:
-
-- when the extension popup shows its buttons;
-- while that popup stays open, each time this tab starts or finishes loading a page, and each time another
-  tab takes its place in the same browser window;
-- when you click the capture button: before and after the picture is taken, then once more if the capture
-  is refused.
-
-The address of other tabs is not read. None is kept.
+Once you have agreed, while the extension popup is open and during a capture, the extension may read the
+address of the tab in front, to say whether the page can be captured and to check that it has not changed.
+It does not keep that address; a capture records only what the page displays, which this policy describes.
+It does not read the address of other tabs.
 
 ## The categories of data this can contain
 

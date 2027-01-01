@@ -490,3 +490,38 @@ test("the popup learns which tab its notice is about, and nothing else of it", a
     window: 2,
   });
 });
+
+test.each(["capture", "open"] as const)(
+  "an agreement withdrawn while the review tab opens closes it: %s",
+  async (kind) => {
+    const consent = privacy();
+    const page = pageApi({ url: "https://fixture.invalid/", status: "complete" });
+    const closed: number[] = [];
+    let opened = 0;
+    page.api.tabs.create = async () => {
+      opened++;
+      // The person withdraws in another window while the browser opens the tab.
+      consent.state.agreed = false;
+      return { id: 41 };
+    };
+    page.api.tabs.captureVisibleTab = async () => "data:image/png;base64,c3ludGhldGlj";
+    page.api.tabs.remove = async (tab) => {
+      closed.push(tab);
+    };
+    const handle = createController(
+      page.api,
+      consent.fake,
+      () => 0,
+      () => "withdrawn-nonce",
+    );
+    expect(await handle({ kind }, page.popup)).toEqual({ ok: false, error: "consent-required" });
+    expect(closed).toEqual([41]);
+    // Closing it must not bring it back, and nothing stays held for a later agreement.
+    expect(opened).toBe(1);
+    consent.state.agreed = true;
+    expect(await handle({ kind: "consume", nonce: "withdrawn-nonce" }, page.editor)).toEqual({
+      ok: false,
+      error: "capture-expired",
+    });
+  },
+);

@@ -10,6 +10,7 @@ export interface ExtensionApi {
   runtime: { id: string; getURL(path: string): string; getPlatformInfo?(): unknown };
   tabs: CaptureTabs & {
     create(options: { url: string }): Promise<unknown>;
+    remove?(tabId: number): Promise<unknown>;
     onRemoved?: { addListener(callback: (tabId: number) => void): void };
   };
 }
@@ -187,7 +188,14 @@ export function createController(
         }, 60_000);
         url += `#${token}`;
       }
-      await api.tabs.create({ url });
+      const created = (await api.tabs.create({ url })) as { id?: unknown } | undefined;
+      if (!(await privacy.granted())) {
+        // Withdrawn while the tab was opening: the capture is forgotten first, so that closing
+        // the tab does not bring it back, then the tab is closed.
+        if (token) drop(token);
+        if (typeof created?.id === "number") await api.tabs.remove?.(created.id);
+        return refused;
+      }
       return { ok: true };
     } catch (error) {
       if (token) drop(token);
