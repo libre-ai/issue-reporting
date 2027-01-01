@@ -193,7 +193,10 @@ export function createController(
         // Withdrawn while the tab was opening: the capture is forgotten first, so that closing
         // the tab does not bring it back, then the tab is closed.
         if (token) drop(token);
-        if (typeof created?.id === "number") await api.tabs.remove?.(created.id);
+        if (typeof created?.id === "number") {
+          // A tab that will not close shows nothing: what it would have read is forgotten.
+          await api.tabs.remove?.(created.id).catch(() => undefined);
+        }
         return refused;
       }
       return { ok: true };

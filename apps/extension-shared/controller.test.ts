@@ -525,3 +525,28 @@ test.each(["capture", "open"] as const)(
     });
   },
 );
+
+test("a tab that cannot be closed does not change the answer to a withdrawn agreement", async () => {
+  for (const kind of ["capture", "open"]) {
+    const { fake, state } = privacy();
+    const api: ExtensionApi = {
+      runtime: { id: "test", getURL: (path) => `moz-extension://fixture/${path}` },
+      tabs: {
+        query: async () => [{ id: 1, windowId: 2, url: "https://fixture.invalid/" }],
+        captureVisibleTab: async () => "data:image/png;base64,c3ludGhldGlj",
+        create: async () => {
+          state.agreed = false;
+          return { id: 41 };
+        },
+        remove: async () => {
+          throw new Error("cannot close");
+        },
+        onActivated: { addListener() {}, removeListener() {} },
+        onUpdated: { addListener() {}, removeListener() {} },
+      },
+    };
+    const handle = createController(api, fake);
+    const popup = { id: api.runtime.id, url: api.runtime.getURL("popup.html") };
+    expect(await handle({ kind }, popup)).toEqual({ ok: false, error: "consent-required" });
+  }
+});
