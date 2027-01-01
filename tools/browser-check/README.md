@@ -12,6 +12,7 @@ these temporary profiles only.
 | installed extension, storage and restart | `bun tools/browser-check/chrome.ts` | Chrome, headless | job `Bun quality` |
 | verdict over its receipt | `bun tools/browser-check/receipt.ts test-results/browser-check/chrome --native-quota=non-required` | none | jobs `Bun quality` and `Native quota qualification` |
 | editor page and video pipeline | the four commands of [`video.README.md`](../../apps/extension-shared/video.README.md#chrome-runner-commands) | Chrome, headless | job `Bun quality` |
+| draft storage in IndexedDB | `bun packages/draft-storage/run-browser-check.ts` | Chrome, headless | job `Bun quality` |
 | video pipeline in Firefox | `bun tools/browser-check/firefox-video.ts` | Firefox, headless | no: by hand |
 
 A successful launch, installation or partial result is not a successful journey. Safari has no

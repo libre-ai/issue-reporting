@@ -47,7 +47,7 @@ jobs:
           cp dist/packages/SHA256SUMS "$RUNNER_TEMP/first"
           bun run package:extensions
           cmp "$RUNNER_TEMP/first" dist/packages/SHA256SUMS
-      - name: Verify native video and editor regressions
+      - name: Verify native video, editor and draft storage regressions
         env:
           CHROME_BINARY: /usr/bin/google-chrome
         run: |
@@ -56,6 +56,7 @@ jobs:
           bun apps/extension-shared/editor.browser-check.ts
           bun apps/extension-shared/editor.browser-check.ts --audio-fixture
           bun apps/extension-shared/editor.browser-check.ts --init-lock
+          bun packages/draft-storage/run-browser-check.ts
       # Every receipt step except native quota refusal is required here; headless
       # Chrome never raises QuotaExceededError under CDP, so that one verdict is
       # taken by the separate native-quota job from the same receipt.
