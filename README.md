@@ -3,35 +3,39 @@
 **Installer l'extension et faire un premier signalement : [`docs/INSTALL.md`](docs/INSTALL.md)**
 (Chrome et Firefox, installation à la main ; Safari non qualifié).
 
-Rapports d’incident web, reproduction exécutable et validation des correctifs. Un Dossier rassemble
-ce que la personne déclare, ce que le navigateur a observé, les preuves qu'elle autorise, le
-scénario approuvé et les résultats de vérification.
+Une extension de navigateur pour décrire un problème constaté sur une page web. Elle fait trois
+choses, sur le poste de la personne :
 
-Le produit n'est pas un nouveau ticketing. Jira, GitHub, GitLab, Linear, Plane et les outils
-internes reçoivent des projections indépendantes du Dossier. Une destination en échec ne doit
-ni bloquer ni dupliquer les autres.
+- **capturer** la zone visible d'un onglet ou une vidéo d'une source choisie, seulement sur demande ;
+- **masquer** : recadrer, noircir ou retirer ce qui ne doit pas être remis, puis relire le résultat exact ;
+- **exporter** une archive [chiffrée](docs/contracts/encrypted-archive.md) que la personne remet
+  elle-même, au format défini dans [`vendor/contracts/`](vendor/contracts/README.md).
+
+Elle n'envoie rien : ni serveur, ni compte, ni ticket. Les brouillons sont chiffrés par une phrase
+secrète et restent dans le profil du navigateur.
 
 Ce parcours ne reçoit jamais les vulnérabilités suspectées, secrets exposés ou détails
 d'exploitation. Ils suivent le canal
 [signalement privé de ce dépôt](https://github.com/libre-ai/issue-reporting/security/advisories/new).
 
-## Parcours cible
-
-Observer → capturer → qualifier → transmettre → reproduire → vérifier le correctif →
-joindre les résultats aux systèmes choisis.
-
 ## État
 
-Le dépôt contient une extension locale expérimentale : capture volontaire, masquage par
-pixels, brouillons chiffrés par phrase secrète et archive relue puis [chiffrée](docs/contracts/encrypted-archive.md),
-au format défini dans
-[`vendor/contracts/`](vendor/contracts/README.md). La qualification de Chrome, Firefox et
-Safari reste ouverte. Aucune API serveur, synchronisation fournisseur ni worker de
-reproduction n'est livré.
+Extension expérimentale. Aucune version n'est publiée ni soumise à un magasin.
 
-Les [recettes de qualification](tools/browser-check/README.md) distinguent le parcours
-exécuté des contrôles incomplets. Un paquet compilé ne qualifie pas un navigateur.
-[`project.v1.yaml`](project.v1.yaml) liste le périmètre et les critères d'acceptation.
+| Navigateur | Ce qui est rejoué | Ce qui ne l'est pas |
+| --- | --- | --- |
+| Chrome | le parcours entier (`bun run journey`) sous Linux, à chaque pull request, avec la version écrite dans [`tools/journey/browsers.ts`](tools/journey/browsers.ts) ; les contrôles de l'éditeur, de la vidéo et du stockage, avec le Chrome de l'exécuteur | Windows, macOS ; le refus d'écriture au quota natif du navigateur |
+| Firefox | le même parcours sous Linux, à chaque pull request | Windows, macOS ; la vidéo, rejouée à la main seulement ; l'installation durable, qui demande la signature de Mozilla |
+| Safari | rien : **non qualifié**. La construction produit son dossier, aucun paquet | tout ; jamais essayé sur un appareil Apple |
+
+Le parcours installe l'extension par le protocole d'automatisation, pas par les écrans du navigateur :
+il ne prouve pas qu'une personne réussit l'installation décrite dans
+[`docs/INSTALL.md`](docs/INSTALL.md). Les [contrôles par navigateur](tools/browser-check/README.md)
+disent ce que chacun couvre. Un paquet compilé ne qualifie pas un navigateur.
+
+[`project.v1.yaml`](project.v1.yaml) liste le périmètre et les critères d'acceptation ;
+[`docs/threat-model.md`](docs/threat-model.md), ce qui est protégé, ce qui ne l'est pas et ce qui
+reste non vérifié.
 
 ## Vérification locale
 
@@ -59,14 +63,14 @@ Pour construire et essayer l'extension depuis les sources :
 | --- | --- |
 | [`AGENTS.md`](AGENTS.md) | règles pour tout agent |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | signature des commits et règles de contribution |
+| [`docs/INSTALL.md`](docs/INSTALL.md) | installer, faire un premier signalement, ouvrir une archive |
+| [`docs/runbooks/local-extension.md`](docs/runbooks/local-extension.md) | construire, essayer et rejouer le parcours depuis les sources |
+| [`docs/threat-model.md`](docs/threat-model.md) | ce que l'extension protège, ce qu'elle ne protège pas, ce qui reste non vérifié |
+| [`docs/adr/`](docs/adr/) | décisions qui expliquent le code : capture, coffre, export |
+| [`docs/contracts/encrypted-archive.md`](docs/contracts/encrypted-archive.md) | format du fichier exporté |
 | [`docs/store/`](docs/store/README.md) | distribution par les magasins : exigences, fiches, confidentialité, gestes |
-| [`docs/specs/2026-09-10-signalement-foundation.md`](docs/specs/2026-09-10-signalement-foundation.md) | architecture cible et limites |
-| [`qualification/README.md`](qualification/README.md) | décisions, hypothèses, risques et matrices |
-| [`docs/qualification/official-capability-baseline.md`](docs/qualification/official-capability-baseline.md) | capacités documentées par les éditeurs de navigateurs et de tickets |
 | [`docs/audits/dependency-licenses.md`](docs/audits/dependency-licenses.md) | audit des licences et vulnérabilités |
 | [`docs/audits/development-history.md`](docs/audits/development-history.md) | ce que le contrôle d'historique admet et refuse |
-| [`docs/adr/`](docs/adr/) | décisions d'architecture |
-| [`docs/contracts/`](docs/contracts/) | interfaces internes des connecteurs et du moteur d'exécution |
 
 ## Licences
 

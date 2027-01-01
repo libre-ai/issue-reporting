@@ -30,10 +30,11 @@ const PHRASE = "phrase synthetique du parcours";
 const ARCHIVE_PHRASE = "phrase synthetique de l'archive";
 const ARCHIVE = "issue-reporting-dossier.enc";
 const OPEN_PAGE = "issue-reporting-open.html";
+// None of these texts is on the demo page: a copy on disk can only come from what was typed.
 const STATEMENTS = {
   expected: "Le panier compte un article",
   observed: "Le panier compte deux articles",
-  application: "Boutique de démonstration",
+  application: "Boutique en ligne de démonstration",
   environment: "Écran virtuel sous Linux",
 };
 
@@ -74,7 +75,7 @@ async function journey(browser: "chrome" | "firefox", display: string): Promise<
   const directory = join(out, browser);
   await rm(directory, { recursive: true, force: true });
   await mkdir(join(directory, "store"), { recursive: true });
-  const work = await mkdtemp(join(tmpdir(), `signalement-journey-${browser}-`));
+  const work = await mkdtemp(join(tmpdir(), `issue-reporting-journey-${browser}-`));
   // A neutral page in French: its screenshots go to the store listings.
   const proxy = await startProxy({
     "/": { type: "text/html; charset=utf-8", body: await Bun.file(DEMO_PAGE).text() },
@@ -232,6 +233,8 @@ interface Reviewed {
   markdown: string;
   manifest: string;
   imageSha256: string;
+  /** Every text typed into a field on the way, passphrases included. */
+  typed: Set<string>;
 }
 
 function environment(home: string, display: string): Record<string, string> {
@@ -254,15 +257,18 @@ async function searchDisk(work: string, reviewed: Reviewed, when: string): Promi
   // A planted copy proves that the search can find one.
   const control = "control text planted for the disk search";
   await Bun.write(join(work, "planted-control"), Buffer.from(control, "utf16le"));
+  // The needles are what `fill` typed, not a list kept here: a new field is searched as it is typed.
+  if (Object.values(STATEMENTS).some((text) => !reviewed.typed.has(text)))
+    throw new Error("The typed statements were not recorded: the search would prove nothing");
   const { found, files } = await clearCopies(
     work,
-    [control, STATEMENTS.expected, STATEMENTS.observed],
+    [control, ...reviewed.typed],
     [reviewed.imageSha256],
   );
   if (!found.includes("planted-control")) throw new Error("The search found nothing: it is broken");
   const copies = found.filter((path) => path !== "planted-control");
   if (copies.length) throw new Error(`Clear copies on disk: ${copies.join(", ")}`);
-  return `${files} files searched ${when}: no typed statement and no approved image in clear`;
+  return `${files} files searched ${when}: none of the ${reviewed.typed.size} typed texts and no approved image in clear`;
 }
 
 /** The recipient: a new profile, no extension, the standalone page opened from a file. */
@@ -349,7 +355,7 @@ async function play(
   work: string,
   report: object,
 ): Promise<Reviewed> {
-  const reviewed: Reviewed = { markdown: "", manifest: "", imageSha256: "" };
+  const reviewed: Reviewed = { markdown: "", manifest: "", imageSha256: "", typed: new Set() };
   const value = async <T>(expression: string) => (await driver.evaluate(expression)) as T;
   const status = (text: string) =>
     waitFor(
@@ -368,6 +374,7 @@ async function play(
     await Bun.sleep(150);
   }
   async function fill(id: string, text: string) {
+    reviewed.typed.add(text);
     await press(id);
     await driver.evaluate(`(document.getElementById('${id}').value = '', true)`);
     await driver.type(text);

@@ -42,13 +42,23 @@ export function unMozLz4(input: Uint8Array): Uint8Array {
   return output;
 }
 
-/** Files under `directory` holding one of the texts (UTF-8 or UTF-16) or having one of the digests. */
+/**
+ * Files under `directory` holding one of the texts or having one of the digests. A text is sought
+ * as UTF-8, UTF-16 and Latin-1, which is how browser engines keep a string without wide characters.
+ */
 export async function clearCopies(
   directory: string,
   texts: readonly string[],
   digests: readonly string[],
 ): Promise<{ found: string[]; files: number }> {
-  const needles = texts.flatMap((text) => [Buffer.from(text), Buffer.from(text, "utf16le")]);
+  const needles = texts.flatMap((text) => [
+    Buffer.from(text),
+    Buffer.from(text, "utf16le"),
+    // Latin-1 cannot write other characters: such a text has no third form.
+    ...([...text].every((character) => character.charCodeAt(0) <= 0xff)
+      ? [Buffer.from(text, "latin1")]
+      : []),
+  ]);
   const found: string[] = [];
   let files = 0;
   for (const entry of await readdir(directory, { recursive: true, withFileTypes: true })) {

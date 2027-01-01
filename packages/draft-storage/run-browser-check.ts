@@ -9,13 +9,20 @@ import {
   startStageClock,
 } from "../../apps/extension-shared/browser-check-watchdog.ts";
 
+const chromeBinary = process.env.CHROME_BINARY ?? "google-chrome";
+// Resolve before allocating the server/profile so a missing executable leaves no resources.
+if (!Bun.which(chromeBinary)) {
+  console.error("Chrome executable unavailable; set CHROME_BINARY to the installed browser.");
+  process.exit(1);
+}
+
 const build = await Bun.build({
   entrypoints: [join(import.meta.dir, "browser-fixture.ts")],
   target: "browser",
 });
 if (!build.success || !build.outputs[0]) throw new Error("Build failed");
 const script = await build.outputs[0].text();
-const profile = await mkdtemp(join(tmpdir(), "signalement-synthetic-idb-"));
+const profile = await mkdtemp(join(tmpdir(), "issue-reporting-synthetic-idb-"));
 let result: unknown = null;
 // Browser startup and each storage check are bounded separately, as for the editor and video
 // checks: a cold first launch alone has been measured past the former 20 s clock from spawn.
@@ -47,15 +54,16 @@ const server = Bun.serve({
 });
 const child = Bun.spawn(
   [
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    chromeBinary,
     "--headless=new",
     `--user-data-dir=${profile}`,
     "--no-first-run",
     "--no-default-browser-check",
     `http://127.0.0.1:${server.port}/`,
   ],
-  // Drained concurrently: an unread pipe that fills would block Chrome itself.
-  { stdout: "ignore", stderr: "pipe" },
+  // Drained concurrently: an unread pipe that fills would block Chrome itself. Chrome writes its
+  // own temporary files under TMPDIR: they go with the profile.
+  { stdout: "ignore", stderr: "pipe", env: { ...process.env, TMPDIR: profile } },
 );
 const browserLog = new Response(child.stderr).text();
 clock.mark("browser-spawned");

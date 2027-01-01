@@ -1,9 +1,7 @@
 # Internal encrypted draft storage
 
-Plan (2026-10-07): test crypto and failure boundaries first; implement one encrypted
-vault envelope with atomic IndexedDB compare-and-swap; exercise injected failure and
-real WebCrypto; validate IndexedDB in an isolated branded browser if available.
-No export schema is defined here.
+One encrypted vault envelope, written with an atomic IndexedDB compare-and-swap. No export
+schema is defined here.
 
 PBKDF2-HMAC-SHA256 uses 600,000 iterations, checked 2026-10-07 against
 https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#pbkdf2 .
@@ -42,27 +40,20 @@ committing at the instant of lock may finish; its return is rejected as Locked.
 No passphrase recovery or rotation is implemented. Authenticated ciphertext detects
 modification, not rollback of an entire previously valid vault by a profile attacker.
 
-## Evidence — 2026-10-07
+## Checks
 
-- Initial tests failed before implementation (missing module, exit 1).
-- `bun test --coverage packages/draft-storage`: exit 0, 10 tests, 27 assertions.
-  Real WebCrypto; injected atomic-memory store for deterministic quota failures.
-  Vault coverage: 100% lines, 97.44% functions. This is Bun's metric, not proof that
-  all security branches or the IndexedDB adapter were exercised.
-- Module-only strict TypeScript check passed with noUncheckedIndexedAccess and
-  exactOptionalPropertyTypes. No dependencies or root configuration changed.
-- `bun packages/draft-storage/run-browser-check.ts`: actual branded Google Chrome
-  154.0.8037.98, fresh temporary profile, headless; exit 0. Four semantic checks:
-  durable encrypted envelope, close/reopen and decrypt, two competing IndexedDB CAS
-  operations with exactly one winner, and delete/readback. No user browser setting
-  changed. The temporary profile and process were removed after the test.
-- Initial sandboxed loopback server startup failed with EADDRINUSE for port 0.
-  The approved escalated run succeeded; the failure was not treated as a browser result.
-- Firefox/Safari, actual quota exhaustion, browser-process crash/restart, maximum
-  256 MiB ciphertext workloads, and resource benchmarks remain unverified. The
-  close/reopen test is a database connection restart, not a browser process restart.
-- Only the requested module was edited. Browser tests contain synthetic data only;
-  no capture bytes or identifiers from real pages enter the repository.
+- `bun test packages/draft-storage`: real WebCrypto, with an injected atomic in-memory store for
+  deterministic quota and conflict failures. `bun run check:core` holds these files at the
+  coverage threshold of `tools/ci/core-coverage.toml`; that metric is not proof that every
+  security branch or the IndexedDB adapter was exercised.
+- `bun packages/draft-storage/run-browser-check.ts`: Chrome, new temporary profile, headless.
+  Four checks: durable encrypted envelope; close, reopen and decrypt; two competing IndexedDB
+  compare-and-swap operations with exactly one winner; delete and read back. The reopen restarts
+  the database connection, not the browser: `tools/browser-check/chrome.ts` restarts the process.
+  CI runs both.
+- Unverified: this check in Firefox and Safari, a refusal at the browser's own quota, and a vault
+  at its 256 MiB limit in a browser.
+- Tests and fixtures contain synthetic data only.
 
 ## Bounded metadata and owned buffers
 
@@ -77,15 +68,11 @@ caller are cleared on success and failure. This is best-effort buffer hygiene,
 not a guarantee about JavaScript strings, engine copies or physical RAM. The caller
 owns a returned draft and must clear or release it when locking its editor.
 
-## Resource benchmark — 2026-10-07
+## Resource benchmark
 
-`bun tools/bench/vault.ts` exercises two near-limit drafts using real Bun WebCrypto
-and a cloning memory store. At revision `57f349f6307cf89dcfb8893f003c1ef421a74589`,
-268,419,403 ciphertext bytes (limit 268,435,456) roundtripped with checked edge
-bytes. One observed run took 37 ms to unlock, 64/228 ms for successive writes and
-127 ms to read. RSS at the end was 2,610,921,472 bytes; this includes unreclaimed
-runtime allocations and is not a live-object or browser-heap measurement. The
-large gap between payload and process footprint prevents treating the 256 MiB
-storage cap as a browser memory guarantee. Actual maximum-load IndexedDB/browser
-qualification remains open. The benchmark allocates only synthetic bytes and
-writes no captured file.
+`bun tools/bench/vault.ts` writes and reads two near-limit drafts with Bun's WebCrypto and a cloning
+in-memory store. It allocates synthetic bytes only and writes no file. One run on Linux x86-64 with
+Bun 1.4.4: 268,419,403 ciphertext bytes (limit 268,435,456) round-tripped with checked edge bytes,
+and the process ended at 1,238,994,944 bytes of RSS. That figure includes allocations the runtime
+has not returned; it is neither a live-object nor a browser-heap measurement. The gap between
+payload and process footprint is why the 256 MiB storage cap is not a browser memory guarantee.

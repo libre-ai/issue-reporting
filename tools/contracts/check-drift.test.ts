@@ -12,7 +12,7 @@ async function withCopy(
   change: (root: string) => Promise<void>,
   inspect: (root: URL) => Promise<void> = async () => {},
 ): Promise<readonly string[]> {
-  const root = await mkdtemp(join(tmpdir(), "signalement-contracts-test-"));
+  const root = await mkdtemp(join(tmpdir(), "issue-reporting-contracts-test-"));
   try {
     await cp(vendor, root, { recursive: true });
     await change(root);

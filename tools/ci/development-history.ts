@@ -35,7 +35,7 @@ export async function inspectDevelopmentHistory(
   expectedSha?: string,
 ): Promise<PublicHistoryResult> {
   if (expectedSha !== undefined && !OBJECT_ID.test(expectedSha)) reject();
-  const temporary = await mkdtemp(join(tmpdir(), "signalement-development-audit-"));
+  const temporary = await mkdtemp(join(tmpdir(), "issue-reporting-development-audit-"));
   // An allowlist excludes ambient Git directory, namespace, config, shallow and object overrides.
   const env: Readonly<Record<string, string>> = {
     PATH: process.env.PATH ?? "/usr/bin:/bin",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/libre-ai/signalement/main/schemas/git-object-manifest.v2.schema.json",
+  "$id": "https://raw.githubusercontent.com/libre-ai/issue-reporting/main/schemas/git-object-manifest.v2.schema.json",
   "title": "Libre AI canonical Git object manifest v2",
   "type": "object",
   "additionalProperties": false,
@@ -19,7 +19,7 @@
       }
     },
     "repository": {
-      "const": "libre-ai/signalement"
+      "const": "libre-ai/issue-reporting"
     },
     "refs": {
       "type": "array",

@@ -49,7 +49,7 @@ export interface PublicGitTreeEntry {
 
 export interface PublicHistoryManifest {
   readonly gitObjectFormat: "sha1";
-  readonly repository: "libre-ai/signalement";
+  readonly repository: "libre-ai/issue-reporting";
   readonly schemaVersion: "libre-ai.git-object-manifest.v2";
   readonly refs: readonly PublicGitRef[];
   readonly objects: readonly PublicGitObject[];
@@ -910,7 +910,7 @@ export async function inspectReachableHistory(
     const manifest: PublicHistoryManifest = {
       gitObjectFormat: "sha1",
       objects: metadata.map(({ sha, type, size }) => ({ objectId: sha, type, size })),
-      repository: "libre-ai/signalement",
+      repository: "libre-ai/issue-reporting",
       refs,
       schemaVersion: "libre-ai.git-object-manifest.v2",
       treeEntries,

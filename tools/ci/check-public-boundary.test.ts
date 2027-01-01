@@ -16,7 +16,7 @@ async function run(command: readonly string[], cwd: string): Promise<void> {
 }
 
 async function createRepository(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "signalement-boundary-test-"));
+  const root = await mkdtemp(join(tmpdir(), "issue-reporting-boundary-test-"));
   temporaryDirectories.push(root);
   await run(["git", "init", "--quiet"], root);
   return root;
@@ -33,7 +33,7 @@ async function withSyntheticIndexGit(
   action: (context: SyntheticIndexGitContext) => Promise<void>,
 ): Promise<void> {
   const root = await createRepository();
-  const executableDirectory = await mkdtemp(join(tmpdir(), "signalement-index-git-helper-"));
+  const executableDirectory = await mkdtemp(join(tmpdir(), "issue-reporting-index-git-helper-"));
   temporaryDirectories.push(executableDirectory);
   const requestLog = join(executableDirectory, "body-request.txt");
   const executable = join(executableDirectory, "git");
@@ -49,7 +49,7 @@ async function withSyntheticIndexGit(
       "  cat >/dev/null || exit 1",
       `  printf '${largeObjectId} blob 5\\n${admittedObjectId} ${admittedType} 4\\n'`,
       'elif [ "$1" = "cat-file" ] && [ "$2" = "--batch" ]; then',
-      '  cat >"$SIGNALEMENT_BODY_REQUEST_LOG" || exit 1',
+      '  cat >"$ISSUE_REPORTING_BODY_REQUEST_LOG" || exit 1',
       `  printf '${admittedObjectId} ${admittedType} 4\\nsafe\\n'`,
       "else",
       "  exit 1",
@@ -58,18 +58,18 @@ async function withSyntheticIndexGit(
   );
   await chmod(executable, 0o755);
   const originalPath = process.env.PATH;
-  const originalLog = process.env.SIGNALEMENT_BODY_REQUEST_LOG;
+  const originalLog = process.env.ISSUE_REPORTING_BODY_REQUEST_LOG;
   process.env.PATH = `${executableDirectory}:${originalPath ?? ""}`;
-  process.env.SIGNALEMENT_BODY_REQUEST_LOG = requestLog;
+  process.env.ISSUE_REPORTING_BODY_REQUEST_LOG = requestLog;
 
   try {
     await action({ admittedObjectId, requestLog, root });
   } finally {
     process.env.PATH = originalPath;
     if (originalLog === undefined) {
-      delete process.env.SIGNALEMENT_BODY_REQUEST_LOG;
+      delete process.env.ISSUE_REPORTING_BODY_REQUEST_LOG;
     } else {
-      process.env.SIGNALEMENT_BODY_REQUEST_LOG = originalLog;
+      process.env.ISSUE_REPORTING_BODY_REQUEST_LOG = originalLog;
     }
   }
 }

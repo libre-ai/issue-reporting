@@ -9,11 +9,7 @@ import {
   VIDEO_CHECK_BUDGETS,
 } from "./browser-check-watchdog.ts";
 
-const chromeBinary =
-  process.env.CHROME_BINARY ??
-  (process.platform === "darwin"
-    ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    : "google-chrome");
+const chromeBinary = process.env.CHROME_BINARY ?? "google-chrome";
 // Resolve before allocating the server/profile so a missing executable leaves no resources.
 if (!Bun.which(chromeBinary)) {
   console.error("Chrome executable unavailable; set CHROME_BINARY to the installed browser.");
@@ -59,7 +55,7 @@ const server = Bun.serve({
     return new Response(html, { headers: { "Content-Type": "text/html" } });
   },
 });
-const profile = await mkdtemp(join(tmpdir(), "signalement-synthetic-video-"));
+const profile = await mkdtemp(join(tmpdir(), "issue-reporting-synthetic-video-"));
 const child = Bun.spawn(
   [
     chromeBinary,
@@ -70,8 +66,9 @@ const child = Bun.spawn(
     "--no-default-browser-check",
     `http://127.0.0.1:${server.port}/`,
   ],
-  // Drained concurrently: an unread pipe that fills would block Chrome itself.
-  { stdout: "ignore", stderr: "pipe" },
+  // Drained concurrently: an unread pipe that fills would block Chrome itself. Chrome writes its
+  // own temporary files under TMPDIR: they go with the profile.
+  { stdout: "ignore", stderr: "pipe", env: { ...process.env, TMPDIR: profile } },
 );
 const browserLog = new Response(child.stderr).text();
 mark("browser-spawned");

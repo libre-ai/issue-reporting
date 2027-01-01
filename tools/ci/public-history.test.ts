@@ -13,10 +13,12 @@ import {
 } from "./public-history";
 
 const temporaryDirectories: string[] = [];
-const TEST_IDENTITIES = [{ name: "Signalement Test", email: "tester@signalement.test" }] as const;
+const TEST_IDENTITIES = [
+  { name: "Synthetic Tester", email: "tester@issue-reporting.test" },
+] as const;
 const TEST_GITHUB_IDENTITY = {
-  name: "Signalement Test",
-  email: ["12345+signalement-test", "@users.noreply.github.com"].join(""),
+  name: "Synthetic Tester",
+  email: ["12345+issue-reporting-test", "@users.noreply.github.com"].join(""),
 } as const;
 const OBJECT_A = "a".repeat(40);
 const OBJECT_B = "b".repeat(40);
@@ -25,7 +27,7 @@ function manifestFixture(treeEntries: PublicHistoryManifest["treeEntries"]): Pub
   return {
     gitObjectFormat: "sha1",
     objects: [{ objectId: OBJECT_B, size: 4, type: "blob" }],
-    repository: "libre-ai/signalement",
+    repository: "libre-ai/issue-reporting",
     refs: [{ name: "refs/heads/main", objectId: OBJECT_A }],
     schemaVersion: "libre-ai.git-object-manifest.v2",
     treeEntries,
@@ -142,11 +144,11 @@ async function runWithInput(
 }
 
 async function createRepository(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "signalement-history-test-"));
+  const root = await mkdtemp(join(tmpdir(), "issue-reporting-history-test-"));
   temporaryDirectories.push(root);
   await run(["git", "init", "--quiet", "--initial-branch=main"], root);
-  await run(["git", "config", "user.name", "Signalement Test"], root);
-  await run(["git", "config", "user.email", "tester@signalement.test"], root);
+  await run(["git", "config", "user.name", "Synthetic Tester"], root);
+  await run(["git", "config", "user.email", "tester@issue-reporting.test"], root);
   return root;
 }
 
@@ -176,7 +178,7 @@ function rawCommit(
     readonly message?: string;
   } = {},
 ): string {
-  const identity = "Signalement Test <tester@signalement.test> 1770000000 +0000";
+  const identity = "Synthetic Tester <tester@issue-reporting.test> 1770000000 +0000";
   const headers = options.headers ?? [`author ${identity}`, `committer ${identity}`];
   const message = options.message ?? `test: raw commit\n\n${dco()}`;
   return [`tree ${tree}`, ...headers, "", message, ""].join("\n");
@@ -205,7 +207,7 @@ async function inspectRawCommit(
 }
 
 function rawTag(objectId: string, message: string): string {
-  const identity = "Signalement Test <tester@signalement.test> 1770000000 +0000";
+  const identity = "Synthetic Tester <tester@issue-reporting.test> 1770000000 +0000";
   return [
     `object ${objectId}`,
     "type commit",
@@ -249,7 +251,7 @@ describe("inspectReachableHistory", () => {
 
   test("allows a technical committer only in its explicit role", () => {
     const forge = { name: "GitHub", email: ["noreply", "@github.com"].join("") };
-    const human = "Signalement Test <tester@signalement.test> 1770000000 +0000";
+    const human = "Synthetic Tester <tester@issue-reporting.test> 1770000000 +0000";
     const technical = `${forge.name} <${forge.email}> 1770000000 +0000`;
     const encode = (headers: readonly string[], message?: string) =>
       new TextEncoder().encode(
@@ -313,7 +315,7 @@ describe("inspectReachableHistory", () => {
     ).toBe(false);
     expect(
       inspectGitMetadata(
-        encode(alias.name, "other@signalement.test"),
+        encode(alias.name, "other@issue-reporting.test"),
         "commit",
         TEST_IDENTITIES,
         [],
@@ -332,11 +334,11 @@ describe("inspectReachableHistory", () => {
     expect(inspectGitMetadata(input, "commit", [], [], aliases).approved).toBe(false);
     expect(
       inspectGitMetadata(
-        encode(alias.name, "other@signalement.test"),
+        encode(alias.name, "other@issue-reporting.test"),
         "commit",
         TEST_IDENTITIES,
         [],
-        [{ canonical, alias: { name: alias.name, email: "other@signalement.test" } }],
+        [{ canonical, alias: { name: alias.name, email: "other@issue-reporting.test" } }],
       ).approved,
     ).toBe(false);
   });
@@ -364,7 +366,7 @@ describe("inspectReachableHistory", () => {
     expect(permitted.approved).toBe(true);
     expect(permitted.contentForBoundary).not.toContain(alias.email);
     expect(inspect(signedBy("Unlisted", alias.email), true).approved).toBe(false);
-    expect(inspect(signedBy(alias.name, "other@signalement.test"), true).approved).toBe(false);
+    expect(inspect(signedBy(alias.name, "other@issue-reporting.test"), true).approved).toBe(false);
     expect(inspectGitMetadata(aliasSigned, "commit", TEST_IDENTITIES, [], [], true).approved).toBe(
       false,
     );
@@ -385,14 +387,14 @@ describe("inspectReachableHistory", () => {
         ]),
       ),
     ).toBe(
-      `{"gitObjectFormat":"sha1","objects":[{"objectId":"${OBJECT_B}","size":4,"type":"blob"}],"refs":[{"name":"refs/heads/main","objectId":"${OBJECT_A}"}],"repository":"libre-ai/signalement","schemaVersion":"libre-ai.git-object-manifest.v2","treeEntries":[{"mode":"100644","name":"safe.txt","objectId":"${OBJECT_B}","treeObjectId":"${OBJECT_A}","type":"blob"}]}`,
+      `{"gitObjectFormat":"sha1","objects":[{"objectId":"${OBJECT_B}","size":4,"type":"blob"}],"refs":[{"name":"refs/heads/main","objectId":"${OBJECT_A}"}],"repository":"libre-ai/issue-reporting","schemaVersion":"libre-ai.git-object-manifest.v2","treeEntries":[{"mode":"100644","name":"safe.txt","objectId":"${OBJECT_B}","treeObjectId":"${OBJECT_A}","type":"blob"}]}`,
     );
   });
 
   test("sorts ref names by UTF-8 bytes rather than host locale", () => {
     const rendered = renderPublicHistoryManifest({
       gitObjectFormat: "sha1",
-      repository: "libre-ai/signalement",
+      repository: "libre-ai/issue-reporting",
       schemaVersion: "libre-ai.git-object-manifest.v2",
       refs: [
         { name: "refs/heads/ä", objectId: "a".repeat(40) },
@@ -456,7 +458,7 @@ describe("inspectReachableHistory", () => {
   test("finds a sensitive blob deleted from the current tree", async () => {
     const root = await createRepository();
     await commitFile(root, "safe.txt", "safe");
-    const capturedHeader = ["Author", "ization: ", "Bear", "er signalement_test_old"].join("");
+    const capturedHeader = ["Author", "ization: ", "Bear", "er issue_reporting_test_old"].join("");
     await commitFile(root, "leak.txt", capturedHeader);
     await unlink(join(root, "leak.txt"));
     await run(["git", "add", "--all"], root);
@@ -465,7 +467,7 @@ describe("inspectReachableHistory", () => {
     const result = await inspectReachableHistory(root, { allowedIdentities: TEST_IDENTITIES });
 
     expect(result.findings).toContainEqual({ path: "leak.txt", code: "captured-credential" });
-    expect(JSON.stringify(result.findings)).not.toContain("signalement_test_old");
+    expect(JSON.stringify(result.findings)).not.toContain("issue_reporting_test_old");
   });
 
   test("finds a provider token deleted from the current tree", async () => {
@@ -491,7 +493,7 @@ describe("inspectReachableHistory", () => {
     await run(["mkdir", "-p", "docs/evidence", "docs/reviews"], root);
     const credentialUrl = [
       "https://operator:",
-      "signalement_test_password",
+      "issue_reporting_test_password",
       "@tracker.invalid",
     ].join("");
     await commitFile(root, "docs/evidence/audit.txt", credentialUrl);
@@ -524,7 +526,7 @@ describe("inspectReachableHistory", () => {
       { name: "refs/heads/main", objectId: expect.stringMatching(/^[0-9a-f]{40}$/) },
     ]);
     expect(result.manifest.schemaVersion).toBe("libre-ai.git-object-manifest.v2");
-    expect(result.manifest.repository).toBe("libre-ai/signalement");
+    expect(result.manifest.repository).toBe("libre-ai/issue-reporting");
     expect(result.manifest.gitObjectFormat).toBe("sha1");
     expect(result.manifest.refs).toEqual(result.refs);
     expect(result.manifest.objects).toHaveLength(result.objectCount);
@@ -755,7 +757,7 @@ describe("inspectReachableHistory", () => {
     const schema = (await schemaFile.json()) as ManifestSchema;
 
     expect(schema).toMatchObject({
-      $id: "https://raw.githubusercontent.com/libre-ai/signalement/main/schemas/git-object-manifest.v2.schema.json",
+      $id: "https://raw.githubusercontent.com/libre-ai/issue-reporting/main/schemas/git-object-manifest.v2.schema.json",
       $schema: "https://json-schema.org/draft/2020-12/schema",
       type: "object",
       additionalProperties: false,
@@ -769,7 +771,7 @@ describe("inspectReachableHistory", () => {
       ],
     });
     expect(schema.properties.gitObjectFormat.const).toBe("sha1");
-    expect(schema.properties.repository.const).toBe("libre-ai/signalement");
+    expect(schema.properties.repository.const).toBe("libre-ai/issue-reporting");
     expect(schema.properties.schemaVersion.const).toBe("libre-ai.git-object-manifest.v2");
     expect(schema.properties.objects.maxItems).toBe(100_000);
     expect(schema.properties.refs.maxItems).toBe(1_024);
@@ -853,7 +855,7 @@ describe("inspectReachableHistory", () => {
         "--quiet",
         "--signoff",
         "--author",
-        "Synthetic Author <author@signalement.test>",
+        "Synthetic Author <author@issue-reporting.test>",
         "-m",
         "test: private committer",
       ],
@@ -870,12 +872,12 @@ describe("inspectReachableHistory", () => {
 
   test("allows an explicitly public GitHub noreply commit identity", async () => {
     const root = await createRepository();
-    const allowed = ["12345+signalement-test", "@users.noreply.github.com"].join("");
+    const allowed = ["12345+issue-reporting-test", "@users.noreply.github.com"].join("");
     await run(["git", "config", "user.email", allowed], root);
     await commitFile(root, "safe.txt", "safe");
 
     const result = await inspectReachableHistory(root, {
-      allowedIdentities: [{ name: "Signalement Test", email: allowed }],
+      allowedIdentities: [{ name: "Synthetic Tester", email: allowed }],
     });
 
     expect(result.findings).toEqual([]);
@@ -934,7 +936,7 @@ describe("inspectReachableHistory", () => {
     });
   }
 
-  const githubIdentity = `Signalement Test <${TEST_GITHUB_IDENTITY.email}> 1770000000 +0000`;
+  const githubIdentity = `Synthetic Tester <${TEST_GITHUB_IDENTITY.email}> 1770000000 +0000`;
   for (const testCase of [
     {
       name: "duplicate identity headers",
@@ -948,7 +950,7 @@ describe("inspectReachableHistory", () => {
     {
       name: "a malformed identity timestamp and timezone",
       headers: [
-        `author Signalement Test <${TEST_GITHUB_IDENTITY.email}> 01770000000 +1460`,
+        `author Synthetic Tester <${TEST_GITHUB_IDENTITY.email}> 01770000000 +1460`,
         `committer ${githubIdentity}`,
       ],
       expectedCodes: ["unapproved-identity", "personal-email"],
@@ -961,7 +963,7 @@ describe("inspectReachableHistory", () => {
     {
       name: "a negative timestamp",
       headers: [
-        `author Signalement Test <${TEST_GITHUB_IDENTITY.email}> -1 +0000`,
+        `author Synthetic Tester <${TEST_GITHUB_IDENTITY.email}> -1 +0000`,
         `committer ${githubIdentity}`,
       ],
       expectedCodes: ["unapproved-identity", "personal-email"],
@@ -969,7 +971,7 @@ describe("inspectReachableHistory", () => {
     {
       name: "a timestamp above Git's signed 64-bit time_t bound",
       headers: [
-        `author Signalement Test <${TEST_GITHUB_IDENTITY.email}> 9223372036854775808 +0000`,
+        `author Synthetic Tester <${TEST_GITHUB_IDENTITY.email}> 9223372036854775808 +0000`,
         `committer ${githubIdentity}`,
       ],
       expectedCodes: ["unapproved-identity", "personal-email"],
@@ -1048,7 +1050,7 @@ describe("inspectReachableHistory", () => {
 
   test("rejects an unapproved name paired with an approved email", async () => {
     const root = await createRepository();
-    const email = ["12345+signalement-test", "@users.noreply.github.com"].join("");
+    const email = ["12345+issue-reporting-test", "@users.noreply.github.com"].join("");
     await run(["git", "config", "user.name", "Unapproved Name"], root);
     await run(["git", "config", "user.email", email], root);
     await commitFile(root, "safe.txt", "safe");
@@ -1065,12 +1067,12 @@ describe("inspectReachableHistory", () => {
 
   test("does not grant an approved commit email a blanket blob exemption", async () => {
     const root = await createRepository();
-    const email = ["12345+signalement-test", "@users.noreply.github.com"].join("");
+    const email = ["12345+issue-reporting-test", "@users.noreply.github.com"].join("");
     await run(["git", "config", "user.email", email], root);
     await commitFile(root, "copied-identity.txt", email);
 
     const result = await inspectReachableHistory(root, {
-      allowedIdentities: [{ name: "Signalement Test", email }],
+      allowedIdentities: [{ name: "Synthetic Tester", email }],
     });
 
     expect(result.findings).toContainEqual({
@@ -1081,13 +1083,13 @@ describe("inspectReachableHistory", () => {
 
   test("does not grant future policy blobs the root policy identity exception", async () => {
     const root = await createRepository();
-    const email = ["12345+signalement-test", "@users.noreply.github.com"].join("");
+    const email = ["12345+issue-reporting-test", "@users.noreply.github.com"].join("");
     await run(["git", "config", "user.email", email], root);
     await mkdir(join(root, "tools/ci"), { recursive: true });
     await commitFile(root, "tools/ci/public-policy.ts", `export const identity = "${email}";`);
 
     const result = await inspectReachableHistory(root, {
-      allowedIdentities: [{ name: "Signalement Test", email }],
+      allowedIdentities: [{ name: "Synthetic Tester", email }],
     });
 
     expect(result.findings).toContainEqual({
@@ -1119,7 +1121,7 @@ describe("inspectReachableHistory", () => {
     const root = await createRepository();
     await commitFile(root, "safe.txt", "safe");
     await run(["git", "config", "user.email", ["tagger", "@customer.company"].join("")], root);
-    const privateDco = ["Signed-off-by: Signalement Test <tagger", "@customer.company>"].join("");
+    const privateDco = ["Signed-off-by: Synthetic Tester <tagger", "@customer.company>"].join("");
     await run(["git", "tag", "-a", "v1", "-m", `test: private tagger\n\n${privateDco}`], root);
 
     const result = await inspectReachableHistory(root, {
@@ -1151,7 +1153,7 @@ describe("inspectReachableHistory", () => {
 
   test("rejects reordered required annotated-tag headers", async () => {
     const head = "a".repeat(40);
-    const identity = "Signalement Test <tester@signalement.test> 1770000000 +0000";
+    const identity = "Synthetic Tester <tester@issue-reporting.test> 1770000000 +0000";
     const inspection = inspectGitMetadata(
       new TextEncoder().encode(
         [
@@ -1177,7 +1179,7 @@ describe("inspectReachableHistory", () => {
     "gpgsig-sha256 synthetic-signature",
   ]) {
     test(`rejects annotated-tag extension header ${extensionHeader.split(" ")[0]}`, () => {
-      const identity = "Signalement Test <tester@signalement.test> 1770000000 +0000";
+      const identity = "Synthetic Tester <tester@issue-reporting.test> 1770000000 +0000";
       const inspection = inspectGitMetadata(
         new TextEncoder().encode(
           [
@@ -1285,7 +1287,7 @@ describe("inspectReachableHistory", () => {
   });
 
   test("refuses a non-SHA-1 Git object format", async () => {
-    const root = await mkdtemp(join(tmpdir(), "signalement-history-sha256-"));
+    const root = await mkdtemp(join(tmpdir(), "issue-reporting-history-sha256-"));
     temporaryDirectories.push(root);
     await run(["git", "init", "--quiet", "--initial-branch=main", "--object-format=sha256"], root);
 

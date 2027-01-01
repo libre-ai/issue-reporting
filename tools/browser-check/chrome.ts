@@ -53,7 +53,7 @@ const fixture = Bun.serve({
 });
 function launchBrowser() {
   const child = spawn(
-    process.env.CHROME_BINARY ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    process.env.CHROME_BINARY ?? "google-chrome",
     [
       `--user-data-dir=${profile}`,
       "--remote-debugging-pipe",
@@ -63,7 +63,11 @@ function launchBrowser() {
       "--headless=new",
       "about:blank",
     ],
-    { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
+    // Chrome writes its own temporary files under TMPDIR: they go with the profile.
+    {
+      stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"],
+      env: { ...process.env, TMPDIR: profile },
+    },
   );
   const writerCandidate = child.stdio[3];
   const reader = child.stdio[4];
@@ -246,8 +250,7 @@ try {
   });
   const page = await attach(String(targetId));
   await waitFor(
-    async () =>
-      (await evaluate(page, "document.title === 'Signalement synthetic fixture'")) === true,
+    async () => (await evaluate(page, "document.title === 'Synthetic capture fixture'")) === true,
   );
   await evaluate(
     page,

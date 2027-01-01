@@ -1,78 +1,30 @@
-# Scope and acceptance criteria of the product. `qualification/*.yaml` cite these sections and
-# `bun run check:qualification` requires the file.
+# Scope and acceptance criteria of the product: capture, mask, export, on the person's computer.
 scope:
   - "Capture volontaire, bornée et relue depuis Chrome, Firefox et Safari, chacun qualifié séparément."
-  - "Dossier canonique exportable avec preuves, contexte filtré et historique de redaction."
-  - "Scénarios versionnés, assertions approuvées, exécution isolée et verdicts déterministes."
-  - "Projections multi-destinations idempotentes, règles de conflit explicites et adaptateurs d'entreprise."
-  - "API, CLI, déploiement auto-hébergeable et fonctions IA facultatives et remplaçables."
+  - "Masquage et recadrage par réécriture des pixels ; brouillons locaux chiffrés par phrase secrète."
+  - "Archive locale relue, approuvée et chiffrée, que la personne remet elle-même."
+out_of_scope:
+  - "Connecteurs de tickets, serveur, synchronisation, worker de reproduction, multi-organisations, fonctions IA."
 evidence_required:
-  - "parcours complet sur application de test : capture relue, ticket réel, reproduction en échec puis correctif validé"
-  - "même scénario exporté et exécuté indépendamment du service"
-  - "reprise après interruption sans ticket dupliqué sur chaque profil fournisseur qualifié"
-  - "zéro secret témoin dans exports, transmissions, journaux et historique public"
-  - "isolation entre organizations et panne travailleur classée execution-bloquée"
-promotion_criteria:
-  - to: usable-verifiable
-    when: >-
-      le parcours de référence traverse une extension réellement installée, deux
-      connecteurs réels, un worker isolé et un export autonome avec toutes les assertions vertes
-  - to: proven
-    when: >-
-      plusieurs organizations utilisent des profils de connecteur et navigateurs distincts,
-      avec métriques publiées de reproduction, flakiness, transfert et coût machine
+  - "parcours complet sur application de test : capture relue, masquage, brouillon repris, archive ouverte sans l'extension"
+  - "archive vérifiée indépendamment de l'extension, identique à ce qui a été relu"
+  - "aucune requête réseau émise par une page de l'extension"
+  - "zéro secret témoin dans exports, journaux et historique public"
 kill_predicates:
   - id: public-data-leak
-    predicate: "un secret, identifiant personnel, artefact capturé ou configuration d'instance atteint l'historique public"
+    predicate: "un secret, identifiant personnel ou artefact capturé atteint l'historique public"
     source: tools/ci/check-development-history.ts
-  - id: cross-organization-disclosure
-    predicate: "une organization peut consulter ou projeter une ressource appartenant à une autre"
-    source: qualification/threat-model.yaml
-  - id: unsupported-fix-verdict
-    predicate: "un correctif est déclaré validé alors qu'une assertion attendue n'a pas été évaluée"
-    source: qualification/acceptance-catalog.yaml
-  - id: duplicate-external-item
-    predicate: "une reprise d'envoi crée un second item externe pour la même projection idempotente"
-    source: qualification/acceptance-catalog.yaml
   - id: capability-overclaim
-    predicate: "une capacité fournisseur, navigateur ou moteur est publiée sans suite de qualification exacte"
-    source: qualification/decision-lock.yaml
+    predicate: "un navigateur est annoncé qualifié sans que son parcours y ait été rejoué"
+    source: README.md
 phases:
   - id: capture-qualification
     title: "Capture volontaire et qualification relue"
-    delivers: "A person can capture a report from the Chrome, Firefox or Safari extension, with its limits shown, remove or mask each captured item before any explicit transmission to a target, and resume a local draft after an interruption."
+    delivers: "A person can capture a report from the Chrome, Firefox or Safari extension, with its limits shown, remove or mask each captured item before the export, and resume a local draft after an interruption."
     exit_criteria:
       - id: browser-matrix-real
-        text: "Chrome, Firefox et Safari passent chacun leur matrice réelle avec limites affichées."
+        text: "Chrome, Firefox et Safari passent chacun leur parcours réel avec limites affichées."
       - id: exact-disclosure-preview
-        text: "L'utilisateur retire ou masque chaque donnée avant une transmission cible explicite."
+        text: "L'utilisateur retire ou masque chaque donnée avant l'export."
       - id: resumable-local-draft
         text: "Un brouillon local reprend après interruption sans perdre sa lignée de redaction."
-  - id: multi-system-projection
-    title: "Projections idempotentes et synchronisation gouvernée"
-    delivers: "A person can relay a reviewed report to GitHub Issues and to a second qualified ticket system, creating and appending to the ticket with attachments, resuming without a duplicate ticket and handling conflicts, a failing destination never hiding or duplicating the others, and an in-house system plugged in by contract."
-    exit_criteria:
-      - id: two-real-profiles
-        text: "GitHub Issues et un second profil exact passent création, ajout, pièce jointe, reprise et conflit."
-      - id: fanout-independent-state
-        text: "Une destination en échec ne masque ni ne duplique les autres projections du même Dossier."
-      - id: internal-standard-adapter
-        text: "Un standard maison se branche par contrat sans fork du domaine canonique."
-  - id: reproduce-verify
-    title: "Reproduction exécutable et verdict déterministe"
-    exit_criteria:
-      - id: fail-then-pass
-        text: "Le même scénario échoue sur la version défectueuse et réussit sur la version corrigée."
-      - id: standalone-export
-        text: "L'export s'exécute indépendamment du service avec assertions et preuves vérifiables."
-      - id: blocked-worker-verdict
-        text: "Une panne du worker produit execution-bloquée et jamais un verdict de correction."
-  - id: durable-operations
-    title: "Exploitation souveraine, restaurable et mesurée"
-    exit_criteria:
-      - id: restore-effects-disabled
-        text: "Sauvegarde et restauration sont prouvées; les effets externes restent désactivés après restauration."
-      - id: bounded-costs
-        text: "CPU, mémoire, réseau, stockage et coût machine sont mesurés par dossier et exécution."
-      - id: retention-deletion
-        text: "Rétention, suppression des brouillons, artefacts et données de test sont prouvées."
