@@ -1,23 +1,24 @@
 # Dependency license and vulnerability audit
 
-Audit date: 2026-09-10
-
-Scope: the exact `bun.lock` dependency graph installed for the repository foundation.
-The product has no runtime dependency at this stage; every package is development tooling.
+State on 2027-01-01, for the exact graph of `bun.lock`. Re-run on every lockfile change: a changed,
+missing, ambiguous, AGPL, SSPL or proprietary license blocks adoption until reviewed explicitly.
 
 ## Result
 
-- No AGPL, SSPL, proprietary, or missing license was found in installed package
-  manifests.
-- Accepted identifiers are EUPL-1.2, Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, and
-  ISC.
-- `bun audit --json` returned an empty advisory object for the locked graph.
-- `npm audit` is not evidence for this repository because npm refuses a Bun-only lock;
-  no `package-lock.json` was generated to manufacture a second dependency authority.
+- No AGPL, SSPL, proprietary or missing license in the installed package manifests.
+- Accepted identifiers are EUPL-1.2, Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause and ISC.
+- `bun audit --json` returns `{}` and exits 0. This is a snapshot of the advisory database, not a
+  claim that no unknown vulnerability exists.
+- `npm audit` is not evidence for this repository: npm refuses a Bun-only lock, and no
+  `package-lock.json` is generated to manufacture a second dependency authority.
+- What ships in the extension: the validator that Ajv generates from the export schema
+  (`packages/domain/schema-validator.js`) and the runtime modules it requires from `ajv`,
+  `ajv-formats` and `fast-deep-equal`, all MIT. The bundles carry that notice, the EUPL-1.2
+  license and the project notice. Every other package is development tooling.
 
-## Package families
+## Packages
 
-| Package family | Locked version | Declared license |
+| Package | Locked version | Declared license |
 | --- | --- | --- |
 | `@biomejs/biome`, platform CLI | 2.5.3 | MIT OR Apache-2.0 |
 | `typescript`, platform binaries | 7.0.2 | Apache-2.0 |
@@ -27,13 +28,22 @@ The product has no runtime dependency at this stage; every package is developmen
 | `ajv-formats` | 3.0.1 | MIT |
 | `entities` | 8.0.0 | BSD-2-Clause |
 | `fast-deep-equal` | 3.1.3 | MIT |
-| `fast-uri` | 4.1.4 | BSD-3-Clause |
+| `fast-uri` | 4.2.3 | BSD-3-Clause |
 | `json-schema-traverse` | 1.0.0 | MIT |
 | `require-from-string` | 2.0.2 | MIT |
 | `undici-types` | 8.3.0 | MIT |
 
-Development-only manifests nested in installed tools also declared ISC or MIT. They
-do not become Signalement runtime dependencies.
+Manifests nested in installed tools also declare ISC or MIT. They are not dependencies of the
+extension.
+
+`fast-uri` is reached through `ajv` and held at 4.2.3 by the override of `package.json`. Earlier
+versions of the 4.x line carry published advisories:
+[GHSA-hrr3-gc8f-f4qj](https://github.com/advisories/GHSA-hrr3-gc8f-f4qj),
+[GHSA-jvvf-x445-j334](https://github.com/advisories/GHSA-jvvf-x445-j334),
+[GHSA-w74x-v6f9-j3xg](https://github.com/advisories/GHSA-w74x-v6f9-j3xg),
+[GHSA-xhq7-xmqj-769h](https://github.com/advisories/GHSA-xhq7-xmqj-769h),
+[GHSA-wjr9-j795-jxcr](https://github.com/advisories/GHSA-wjr9-j795-jxcr) and
+[GHSA-333x-w4r6-6crp](https://github.com/advisories/GHSA-333x-w4r6-6crp).
 
 ## Reproduction
 
@@ -45,38 +55,3 @@ find node_modules -name package.json -type f -print0 \
   | sort -u
 bun audit --json
 ```
-
-Re-run on every lockfile change. A changed, missing, ambiguous, AGPL, SSPL, or
-proprietary license blocks adoption until reviewed explicitly.
-
-## Product implementation recheck — 2026-10-07
-
-Ajv 8.20.0 and ajv-formats 3.0.1 are now explicit development dependencies at the
-versions that were already in the locked graph. The `@libre-ai/governance` Git
-package audited above is no longer a dependency of this repository. The standalone generated
-validator is distributed under MIT with its upstream attribution; extension bundles
-include that notice, the EUPL-1.2 license and the application attribution.
-
-The fresh Bun audit initially rejected fast-uri 4.1.4 for
-[host normalization](https://github.com/advisories/GHSA-hrr3-gc8f-f4qj) and
-[mailto header handling](https://github.com/advisories/GHSA-jvvf-x445-j334).
-The exact override and lock were updated to the upstream patch 4.1.5.
-`bun audit --json` then exited 0 with `{}`; `bun pm ls --all` lists only fast-uri
-4.1.5 in the resolved graph. Old unreferenced install-cache manifests are not an
-alternative lock authority. Installed manifest license inspection found the same
-permitted license families, including BSD-3-Clause for the patch. The repository
-toolchain gate passed. This is an advisory-database snapshot, not a claim that no
-unknown vulnerabilities exist.
-
-## fast-uri advisories recheck — 2026-11-24
-
-`bun audit` on the locked graph reported four advisories on `fast-uri` 4.1.5, reached
-through `ajv`:
-[GHSA-w74x-v6f9-j3xg](https://github.com/advisories/GHSA-w74x-v6f9-j3xg),
-[GHSA-xhq7-xmqj-769h](https://github.com/advisories/GHSA-xhq7-xmqj-769h),
-[GHSA-wjr9-j795-jxcr](https://github.com/advisories/GHSA-wjr9-j795-jxcr) and
-[GHSA-333x-w4r6-6crp](https://github.com/advisories/GHSA-333x-w4r6-6crp). Each is
-patched in 4.2.3 for the 4.x line. The exact override and lock moved to 4.2.3, published
-2026-10-19, older than the `minimumReleaseAge` of `bunfig.toml`. `bun audit` then
-reports no vulnerabilities, and the installed manifest declares BSD-3-Clause. This is an
-advisory-database snapshot, not a claim that no unknown vulnerabilities exist.
